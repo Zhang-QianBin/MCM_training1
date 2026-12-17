@@ -1,0 +1,48 @@
+# Python 虚拟环境、缓存和构建产物
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+/build/
+/dist/
+
+# MATLAB 自动备份、编译产物和 Simulink 缓存
+*.asv
+*.m~
+*.mlx~
+*.autosave
+*.mlapp~
+*.mexw64
+*.mexa64
+*.mexmaci64
+*.mexmaca64
+*.slxc
+slprj/
+
+# 本机数据和可重新生成的结果。保留空目录供新成员使用。
+/data/local/*
+!/data/local/.gitkeep
+/outputs/*
+!/outputs/.gitkeep
+
+# 本地配置与密钥。示例配置只填占位符。
+.env
+.env.*
+!.env.example
+
+# 编辑器、操作系统和办公软件的临时文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+~$*
+*.swp

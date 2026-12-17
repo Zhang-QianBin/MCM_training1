@@ -1,0 +1,32 @@
+* text=auto
+.editorconfig text eol=lf
+.gitattributes text eol=lf
+.gitignore text eol=lf
+*.py text eol=lf
+*.m text eol=lf
+*.ipynb text eol=lf
+*.md text eol=lf
+*.csv text eol=lf
+
+# MATLAB、Simulink 和常用附件不做换行转换或文本合并
+*.mlx binary
+*.mat binary
+*.fig binary
+*.mlapp binary
+*.slx binary
+*.mdl binary
+*.mdlp binary
+*.slxp binary
+*.sldd binary
+*.p binary
+*.mexw64 binary
+*.mexa64 binary
+*.mexmaci64 binary
+*.mexmaca64 binary
+*.xlsx binary
+*.xls binary
+*.docx binary
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
