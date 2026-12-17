@@ -2,61 +2,57 @@ name: 钉钉推送通知
 on:
   push:
     branches: ['**']
-  workflow_dispatch:
 
 permissions: {}
 
 jobs:
   notify:
-    if: github.event_name == 'workflow_dispatch' || (!github.event.deleted && github.event.commits[0] != null)
+    if: "!github.event.deleted && github.event.commits[0] != null"
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
       - name: 发送到钉钉群
         env:
           DINGTALK_WEBHOOK: ${{ secrets.DINGTALK_WEBHOOK }}
-          DINGTALK_SECRET: ${{ secrets.DINGTALK_SECRET }}
         run: |
           node --input-type=module <<'NODE'
           import { readFileSync } from 'node:fs';
-          import { createHmac } from 'node:crypto';
+          import { randomUUID } from 'node:crypto';
           const env = process.env;
           const event = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, 'utf8'));
-          const test = env.GITHUB_EVENT_NAME === 'workflow_dispatch';
           const repo = env.GITHUB_REPOSITORY;
           const base = env.GITHUB_SERVER_URL + '/' + repo;
           const clean = s => Array.from(s.split(/[\r\n]/)[0].replace(/@/g, '＠')).slice(0, 100).join('');
-          const text = test ? 'GitHub 通知测试成功 · ' + repo : [
-            'GitHub 更新 · ' + repo,
-            '分支：' + clean(env.GITHUB_REF_NAME),
-            '推送人：' + env.GITHUB_ACTOR,
-            '提交数：' + event.commits.length + '（最近最多 5 条）',
-            ...event.commits.slice(-5).reverse().map(c => '• ' + clean(c.message)),
-            event.created ? base + '/commit/' + event.after : event.compare
-          ].join('\n');
-          if (!env.DINGTALK_WEBHOOK) {
-            console.log('::warning::尚未设置 DINGTALK_WEBHOOK，本次未发送。');
-            process.exit(test ? 1 : 0);
-          }
+          // Restrict the push payload to notification metadata.
+          const actor = env.GITHUB_ACTOR;
+          const commits = event.commits.map(c => ({
+            id: c.id, url: base + '/commit/' + c.id, timestamp: c.timestamp,
+            message: clean(c.message), author: { name: c.author?.username || c.author?.name || actor }
+          }));
+          const payload = {
+            ref: event.ref, before: event.before, after: event.after,
+            created: event.created, deleted: false, forced: event.forced,
+            compare: event.compare, commits, head_commit: commits.at(-1),
+            repository: {
+              id: event.repository.id, name: event.repository.name,
+              full_name: repo, html_url: base, url: base,
+              owner: { name: env.GITHUB_REPOSITORY_OWNER, login: env.GITHUB_REPOSITORY_OWNER }
+            },
+            sender: { login: actor, html_url: env.GITHUB_SERVER_URL + '/' + actor },
+            pusher: { name: actor }
+          };
           let url;
           try { url = new URL(env.DINGTALK_WEBHOOK.trim()); } catch {}
           if (url?.origin !== 'https://oapi.dingtalk.com' || url.pathname !== '/robot/send' ||
               !url.searchParams.get('access_token') || url.username || url.password) {
             throw Error('请检查钉钉自定义机器人 Webhook 地址');
           }
-          const key = env.DINGTALK_SECRET?.trim();
-          if (key) {
-            const now = String(Date.now());
-            const sig = createHmac('sha256', key).update(now + '\n' + key).digest('base64');
-            url.searchParams.set('timestamp', now);
-            url.searchParams.set('sign', sig);
-          }
           let result;
           try {
             const response = await fetch(url, {
               method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000),
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ msgtype: 'text', text: { content: text } })
+              headers: { 'Content-Type': 'application/json', 'X-GitHub-Event': 'push', 'X-GitHub-Delivery': randomUUID() },
+              body: JSON.stringify(payload)
             });
             if (response.ok) result = await response.json();
           } catch {}
