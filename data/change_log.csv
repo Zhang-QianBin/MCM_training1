@@ -1,0 +1,46 @@
+model,field,old_value,new_value,action_type,reason,source
+DeepLabV3+,model,DeepLabV3+,DeepLabV3+,audit_flag,Near-duplicate normalized model name retained after verifying distinct model records,01_clean_and_eda.py
+DeepLabV3,model,DeepLabV3,DeepLabV3,audit_flag,Near-duplicate normalized model name retained after verifying distinct model records,01_clean_and_eda.py
+PointNet++,model,PointNet++,PointNet++,audit_flag,Near-duplicate normalized model name retained after verifying distinct model records,01_clean_and_eda.py
+PointNet,model,PointNet,PointNet,audit_flag,Near-duplicate normalized model name retained after verifying distinct model records,01_clean_and_eda.py
+Super-vector coding,parameters,1025.0,1025.0,outlier_flag_retained,"parameters:low_log10(3.01, ModZ=-2.78) [Legitimate extreme (retained)]",IQR_and_MAD_log10_audit
+GNN,parameters,30.0,30.0,outlier_flag_retained,"parameters:low_log10(1.48, ModZ=-3.52) [Legitimate extreme (retained)]",IQR_and_MAD_log10_audit
+LSTM with forget gates,parameters,276.0,276.0,outlier_flag_retained,"parameters:low_log10(2.44, ModZ=-3.06) [Legitimate extreme (retained)]",IQR_and_MAD_log10_audit
+Siamese-TDNN,parameters,744.0,744.0,outlier_flag_retained,"parameters:low_log10(2.87, ModZ=-2.85) [Legitimate extreme (retained)]",IQR_and_MAD_log10_audit
+Cancer drug mechanism prediction,parameters,594.0,594.0,outlier_flag_retained,"parameters:low_log10(2.77, ModZ=-2.90) [Legitimate extreme (retained)]",IQR_and_MAD_log10_audit
+Bankruptcy-NN,parameters,36.0,36.0,outlier_flag_retained,"parameters:low_log10(1.56, ModZ=-3.48) [Legitimate extreme (retained)]",IQR_and_MAD_log10_audit
+Truck backer-upper,parameters,805.0,805.0,outlier_flag_retained,"parameters:low_log10(2.91, ModZ=-2.83) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+Translation-invariant MLP,parameters,816.0,816.0,outlier_flag_retained,"parameters:low_log10(2.91, ModZ=-2.83) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+MLP with back-propagation,parameters,720.0,720.0,outlier_flag_retained,"parameters:low_log10(2.86, ModZ=-2.86) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+Distributed representation NN,parameters,432.0,432.0,outlier_flag_retained,"parameters:low_log10(2.64, ModZ=-2.96) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+ASE+ACE,parameters,324.0,324.0,outlier_flag_retained,"parameters:low_log10(2.51, ModZ=-3.02) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+Piecewise linear model,parameters,357.0,357.0,outlier_flag_retained,"parameters:low_log10(2.55, ModZ=-3.00) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+ADALINE,parameters,17.0,17.0,outlier_flag_retained,"parameters:low_log10(1.23, ModZ=-3.64) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+Perceptron (1960),parameters,1000.0,1000.0,outlier_flag_retained,"parameters:low_log10(3.00, ModZ=-2.79) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+Samuel Neural Checkers,parameters,16.0,16.0,outlier_flag_retained,"parameters:low_log10(1.20, ModZ=-3.65) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+Perceptron Mark I,parameters,1000.0,1000.0,outlier_flag_retained,"parameters:low_log10(3.00, ModZ=-2.79) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+Self Organizing System,parameters,225.0,225.0,outlier_flag_retained,"parameters:low_log10(2.35, ModZ=-3.10) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+SNARC,parameters,40.0,40.0,outlier_flag_retained,"parameters:low_log10(1.60, ModZ=-3.46) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+Theseus,parameters,40.0,40.0,outlier_flag_retained,"parameters:low_log10(1.60, ModZ=-3.46) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+GNN,training_compute_flop,1614600000.0,1614600000.0,outlier_flag_retained,"training_compute_flop:low_log10(9.21, ModZ=-3.13) [Legitimate extreme (retained)]",IQR_and_MAD_log10_audit
+JPMAX,training_compute_flop,80828280.0,80828280.0,outlier_flag_retained,"training_compute_flop:low_log10(7.91, ModZ=-3.47) [Legitimate extreme (retained)]",IQR_and_MAD_log10_audit
+Cancer drug mechanism prediction,training_compute_flop,53460000.0,53460000.0,outlier_flag_retained,"training_compute_flop:low_log10(7.73, ModZ=-3.52) [Legitimate extreme (retained)]",IQR_and_MAD_log10_audit
+MLN-ASR,training_compute_flop,296425000.0,296425000.0,outlier_flag_retained,"training_compute_flop:low_log10(8.47, ModZ=-3.33) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+MLP with back-propagation,training_compute_flop,673920000.0,673920000.0,outlier_flag_retained,"training_compute_flop:low_log10(8.83, ModZ=-3.23) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+Distributed representation NN,training_compute_flop,388800000.0,388800000.0,outlier_flag_retained,"training_compute_flop:low_log10(8.59, ModZ=-3.29) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+ASE+ACE,training_compute_flop,324000000.0,324000000.0,outlier_flag_retained,"training_compute_flop:low_log10(8.51, ModZ=-3.32) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+Neocognitron,training_compute_flop,273738240.0,273738240.0,outlier_flag_retained,"training_compute_flop:low_log10(8.44, ModZ=-3.33) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+Cognitron,training_compute_flop,5184000.0,5184000.0,outlier_flag_retained,"training_compute_flop:low_log10(6.71, ModZ=-3.78) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+LTE speaker verification system,training_compute_flop,105917060.0,105917060.0,outlier_flag_retained,"training_compute_flop:low_log10(8.02, ModZ=-3.44) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+Heuristic Reinforcement Learning,training_compute_flop,1080000.0,1080000.0,outlier_flag_retained,"training_compute_flop:low_log10(6.03, ModZ=-3.96) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+Print Recognition Logic,training_compute_flop,22500000.0,22500000.0,outlier_flag_retained,"training_compute_flop:low_log10(7.35, ModZ=-3.62) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+Linear Decision Functions,training_compute_flop,1559250.0,1559250.0,outlier_flag_retained,"training_compute_flop:low_log10(6.19, ModZ=-3.92) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+ADALINE,training_compute_flop,6600.0,6600.0,outlier_flag_retained,"training_compute_flop:low_log10(3.82, ModZ=-4.54) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+Perceptron (1960),training_compute_flop,720000000.0,720000000.0,outlier_flag_retained,"training_compute_flop:low_log10(8.86, ModZ=-3.22) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+Samuel Neural Checkers,training_compute_flop,428400000.0,428400000.0,outlier_flag_retained,"training_compute_flop:low_log10(8.63, ModZ=-3.28) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+Pandemonium (morse),training_compute_flop,600000000.0,600000000.0,outlier_flag_retained,"training_compute_flop:low_log10(8.78, ModZ=-3.25) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+Perceptron Mark I,training_compute_flop,694894.9377361819,694894.9377361819,outlier_flag_retained,"training_compute_flop:low_log10(5.84, ModZ=-4.01) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+Theseus,training_compute_flop,40.0,40.0,outlier_flag_retained,"training_compute_flop:low_log10(1.60, ModZ=-5.11) [Historical early-era small model (retained)]",IQR_and_MAD_log10_audit
+CHAI-1,citations,0.0,0.0,outlier_flag_retained,"citations:low_log10(0.00, ModZ=-2.52) [Legitimate extreme (retained)]",IQR_and_MAD_log10_audit
+Falcon-40B,citations,0.0,0.0,outlier_flag_retained,"citations:low_log10(0.00, ModZ=-2.52) [Legitimate extreme (retained)]",IQR_and_MAD_log10_audit
+Mogrifier RLSTM (WT2),citations,0.0,0.0,outlier_flag_retained,"citations:low_log10(0.00, ModZ=-2.52) [Legitimate extreme (retained)]",IQR_and_MAD_log10_audit
