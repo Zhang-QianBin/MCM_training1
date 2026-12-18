@@ -158,10 +158,12 @@ def run_mice_imputation(df, target_cols, aux_cols, m=5, max_iter=15, seed=42, lo
                 resid = y_obs - X_obs @ beta
                 dof = max(len(y_obs) - X_obs.shape[1], 1)
                 sigma2 = np.sum(resid ** 2) / dof
-                # Draw posterior sigma2 and beta
+                # Draw posterior sigma2 and beta using deterministic Cholesky (avoids SVD sign ambiguity across BLAS/NumPy)
                 sigma2_draw = sigma2 * dof / rng.chisquare(dof)
                 cov_beta = sigma2_draw * np.linalg.inv(XtX)
-                beta_draw = rng.multivariate_normal(beta, cov_beta)
+                cov_beta = 0.5 * (cov_beta + cov_beta.T) + np.eye(cov_beta.shape[0]) * 1e-12
+                L = np.linalg.cholesky(cov_beta)
+                beta_draw = beta + L @ rng.standard_normal(len(beta))
                 y_pred = X_miss @ beta_draw + rng.normal(0, np.sqrt(sigma2_draw), size=X_miss.shape[0])
                 if c in lower_bounds:
                     y_pred = np.maximum(y_pred, lower_bounds[c])
@@ -615,7 +617,7 @@ def main():
     for ax, (col, ylabel, title) in zip(axes, metrics):
         data_open = sub_oc.loc[sub_oc["Status"] == "Open Weights", col].dropna()
         data_closed = sub_oc.loc[sub_oc["Status"] == "Closed Weights", col].dropna()
-        bp = ax.boxplot([data_open, data_closed], labels=["Open\nWeights", "Closed\nWeights"],
+        bp = ax.boxplot([data_open, data_closed], tick_labels=["Open\nWeights", "Closed\nWeights"],
                         patch_artist=True, widths=0.5, showfliers=True,
                         flierprops=dict(marker="o", markersize=3, alpha=0.35))
         bp["boxes"][0].set_facecolor(PALETTE["teal"])

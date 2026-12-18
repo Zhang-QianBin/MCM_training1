@@ -1,0 +1,5 @@
+# Verified environment for Task A (Python 3.11.8, compatible with Python 3.11-3.12 & Matplotlib 3.9-3.11+)
+numpy>=2.0.0
+pandas>=2.2.0
+scipy>=1.14.0
+matplotlib>=3.9.0
