@@ -111,14 +111,18 @@ def fit_logistic(X, y):
 # ---------------------------------------------------------------------------
 # Helper: MICE (Multiple Imputation by Chained Equations) on log10 scale
 # ---------------------------------------------------------------------------
-def run_mice_imputation(df, target_cols, aux_cols, m=5, max_iter=15, seed=42):
+def run_mice_imputation(df, target_cols, aux_cols, m=5, max_iter=15, seed=42, lower_bounds=None):
     """
-    Bayesian Ridge-like stochastic chained equations imputation.
-    Returns:
-        imputed_dfs: list of m DataFrames with target_cols imputed
-        mean_imputed: DataFrame with pooled mean of m imputations
+    Bayesian Ridge-like stochastic chained equations imputation on log10 scale.
+    - Predictors: other target_cols + one-hot encoded aux_cols (remaining aux NaNs filled with median).
+    - Posterior draw: Inverse-Chi-Square for residual variance + Multivariate Normal for beta + Gaussian noise.
+    - Physical lower bounds (if provided) are applied per draw to prevent non-physical values (e.g. parameters < 1).
+    - Pooling: Rubin point estimate (arithmetic mean across m=5 imputed datasets).
+    Note: For rolling time-series backtesting, refit this function inside each fold using only <= cutoff_year data
+          to avoid future information leakage.
     """
     rng = np.random.default_rng(seed)
+    lower_bounds = lower_bounds or {}
     work = df[target_cols + aux_cols].copy()
     # One-hot encode categorical aux columns
     work_enc = pd.get_dummies(work, columns=[c for c in aux_cols if work[c].dtype == "object" or str(work[c].dtype) == "category"], drop_first=True, dtype=float)
@@ -159,6 +163,8 @@ def run_mice_imputation(df, target_cols, aux_cols, m=5, max_iter=15, seed=42):
                 cov_beta = sigma2_draw * np.linalg.inv(XtX)
                 beta_draw = rng.multivariate_normal(beta, cov_beta)
                 y_pred = X_miss @ beta_draw + rng.normal(0, np.sqrt(sigma2_draw), size=X_miss.shape[0])
+                if c in lower_bounds:
+                    y_pred = np.maximum(y_pred, lower_bounds[c])
                 mat.loc[~mask, c] = y_pred
 
         imputed_runs.append(mat[target_cols].copy())
@@ -375,10 +381,17 @@ def main():
         med_g = df[log_c].median()
         df[out_c] = df[log_c].fillna(med_ed).fillna(med_e).fillna(med_g)
 
-    # Scheme C: MICE Multiple Imputation (m=5) on log10 scale
+    # Scheme C: MICE Multiple Imputation (m=5) on log10 scale with physical lower bounds
     target_mice = ["log10_parameters", "log10_training_compute_flop", "log10_citations_p1"]
     aux_mice = ["publication_year", "domain_grouped", "org_category", "is_frontier_model", "has_industry", "has_academia", "log10_training_dataset_size"]
-    mice_runs, mice_pooled = run_mice_imputation(df, target_mice, aux_mice, m=5, max_iter=15, seed=2027)
+    mice_lower_bounds = {
+        "log10_parameters": 0.0,              # >= 1 parameter
+        "log10_training_compute_flop": 0.0,   # >= 1 FLOP
+        "log10_citations_p1": 0.0,            # >= 0 citations
+    }
+    mice_runs, mice_pooled = run_mice_imputation(
+        df, target_mice, aux_mice, m=5, max_iter=15, seed=2027, lower_bounds=mice_lower_bounds
+    )
 
     df["log10_parameters_imputed_mice"] = mice_pooled["log10_parameters"].values
     df["log10_compute_imputed_mice"] = mice_pooled["log10_training_compute_flop"].values
