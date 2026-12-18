@@ -4,7 +4,7 @@
 - **数据版本**：`v1.0`（基于官方 `notable_ai_models(1950-2026).csv`）
 - **数据截止日期**：`1950-07-02` 至 `2026-11-10`（共 **1,102** 行 × **74** 列，前 62 列与原始文件完全一致）
 - **文件编码**：UTF-8（`models_clean.csv`、`change_log.csv`）
-- **清洗脚本入口**：`scripts/01_clean_and_eda.py`
+- **清洗脚本入口**：`python/01_clean_and_eda.py`（在仓库根目录运行 `python python/01_clean_and_eda.py`）
 
 ---
 
@@ -33,12 +33,21 @@
 
 ## 3. 新增列说明（`models_clean.csv` 第 63–74 列）
 
-- `org_category`：由 `has_industry` / `has_academia` / `organization_type` 归纳的互斥机构类别（`Industry Only` / `Academia Only` / `Industry-Academia Collab` / `Government/Collective` / `Unknown`）。
+- `org_category`：按**企业/高校二维参与情况**归纳的互斥分类，用于第 1、2 问回归与分组：
+  - `Industry Only`：有企业参与且无高校参与（其中 7 条同时含政府或研究团体）；
+  - `Academia Only`：有高校参与且无企业参与（其中 11 条同时含政府或研究团体）；
+  - `Industry-Academia Collab`：企业与高校共同参与；
+  - `Government/Collective`：既无企业也无高校，仅含政府或研究团体；
+  - `Unknown`：原始 `organization_type` 缺失。
+  - **重要提示**：统计高校总参与率或企业总参与率时，请直接使用原始布尔列 `has_academia` / `has_industry`。
 - `domain_grouped`：Top 8 主领域 + `Other`。
 - `era_bin`：年代分段（`1950-1999`, `2000-2011`, `2012-2017`, `2018-2021`, `2022-2026`）。
 - `log10_citations_p1`：$\log_{10}(\text{citations} + 1)$，妥善处理 3 条 `citations == 0` 记录。
-- `anomaly_flag`, `anomaly_reason`：对数尺度 IQR（1.5×IQR）与 MAD Modified Z-score（$|M_i| > 3.5$）联合检测出的统计极值标记（共 31 个模型 41 条记录，均已核验为前沿大算力或早期历史小模型，**予以保留**，队友可按需做敏感性剔除测试）。
-- `log10_parameters_imputed_mice`, `log10_compute_imputed_mice`, `log10_citations_p1_imputed_mice`：基于 MICE（$m=5$）在对数尺度下的多重插补合并值，**仅推荐用于稳健性检验**，主分析请使用原始观测列。
+- `anomaly_flag`, `anomaly_reason`：对数尺度 Tukey IQR（1.5×IQR）与 MAD Modified Z-score（$|M_i| > 3.5$）**取并集（任一命中即标记）**检测出的统计极值标记，共 31 个模型 41 条记录（精确构成：**19 条低参数量 + 19 条低训练计算量 + 3 条零引用**）。所有记录均已核验并保留，**请下游按触发字段分别判断是否处理，切勿因零引用或单字段标记而整行删除有效规模记录**。
+- `log10_parameters_imputed_mice`, `log10_compute_imputed_mice`, `log10_citations_p1_imputed_mice`：基于 MICE（$m=5$）在对数尺度下的多重插补合并值，**仅推荐用于全样本截面敏感性对照**，主分析请使用原始观测列。
+  - **插补配置**：目标列为上述 3 个对数指标；辅助特征为 `publication_year`, `domain_grouped`, `org_category`, `is_frontier_model`, `has_industry`, `has_academia`, `log10_training_dataset_size`（辅助特征缺失以中位数填补）；随机种子 `seed=2027`，链式迭代 `max_iter=15`，采用 Bayesian Ridge-like 后验抽样生成 $m=5$ 套完整数据并取 Rubin 均值合并。
+  - **物理下界与适用性**：已对插补值施加物理下界约束（$\log_{10}(\text{parameters}) \ge 0$、$\log_{10}(\text{compute}) \ge 0$、$\log_{10}(\text{citations}+1) \ge 0$），避免早期非神经网络/规则系统（如 1968 年 `GLEE`）出现 `< 1` 个参数的非物理估计；同时需注意早期符号系统本身未必适用现代参数量口径。
+  - **滚动回测防泄漏提示**：当前表中的 `*_imputed_mice` 基于 1950–2026 全样本拟合；若第 4 问使用插补数据做**滚动回测（Rolling Backtest）**，请在每轮回测中仅使用训练截止年及以前样本调用 `run_mice_imputation()` 重新拟合，避免引入未来信息。
 - `parameters_source_flag`, `compute_source_flag`, `citations_source_flag`：标记每行对应指标为 `observed` 或 `imputed_mice`。
 
 ---
