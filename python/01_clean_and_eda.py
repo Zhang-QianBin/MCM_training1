@@ -124,8 +124,13 @@ def run_mice_imputation(df, target_cols, aux_cols, m=5, max_iter=15, seed=42, lo
     rng = np.random.default_rng(seed)
     lower_bounds = lower_bounds or {}
     work = df[target_cols + aux_cols].copy()
-    # One-hot encode categorical aux columns
-    work_enc = pd.get_dummies(work, columns=[c for c in aux_cols if work[c].dtype == "object" or str(work[c].dtype) == "category"], drop_first=True, dtype=float)
+    # pandas 3 infers a dedicated string dtype for text columns read from CSV.
+    categorical_cols = [
+        c for c in aux_cols
+        if pd.api.types.is_string_dtype(work[c].dtype)
+        or isinstance(work[c].dtype, pd.CategoricalDtype)
+    ]
+    work_enc = pd.get_dummies(work, columns=categorical_cols, drop_first=True, dtype=float)
     # Fill any remaining missing aux with median
     for c in work_enc.columns:
         if c not in target_cols and work_enc[c].isna().any():
