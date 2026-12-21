@@ -1,4 +1,5 @@
 """Quick acceptance checks for the fixed Task A snapshot after frontier.py."""
+import argparse
 import json
 from pathlib import Path
 import numpy as np
@@ -38,8 +39,28 @@ def check(folder):
     for fig in ("q3a_classification", "q3a_odds"):
         for ext in (".pdf", ".png"):
             assert (folder / (fig + ext)).stat().st_size > 1000
-    print("Q3(a) checks passed: inputs, splits, predictions, metrics, odds and figures.")
+    print(f"Q3(a) checks passed: inputs, splits, predictions, metrics, odds and figures.\nDirectory: {folder}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    paths = parser.add_mutually_exclusive_group()
+    paths.add_argument("folder", nargs="?", type=Path, help="Result directory")
+    paths.add_argument("--out", type=Path, help="Result directory (same as frontier.py --out)")
+    args = parser.parse_args()
+    folder = (args.folder or args.out or Path(__file__).resolve().parents[2] / "outputs/q3a").resolve()
+    if not folder.is_dir():
+        parser.error(f"Result directory does not exist or is not a directory: {folder}")
+    required = (
+        "run.json", "sample_audit.csv", "predictions.csv", "metrics.csv", "budget.csv", "odds.csv",
+        "q3a_classification.pdf", "q3a_classification.png", "q3a_odds.pdf", "q3a_odds.png",
+    )
+    missing = [name for name in required if not (folder / name).is_file()]
+    if missing:
+        parser.error(f"Missing result files in {folder}: {', '.join(missing)}")
+    print(f"Checking Q3(a) results in {folder}")
+    check(folder)
 
 
 if __name__ == "__main__":
-    check(Path(__file__).resolve().parents[2] / "outputs/q3a")
+    main()
