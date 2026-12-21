@@ -13,7 +13,7 @@ from sklearn.metrics import adjusted_rand_score, silhouette_samples
 from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
 
-from frontier import D, F, O, P, REV, ROOT, SEED, T, Y, load_table
+from frontier import D, F, O, P, ROOT, SEED, T, Y, input_source, load_table
 
 COST = "training_compute_cost_2023_usd"
 SIZE = "training_dataset_size"
@@ -164,7 +164,7 @@ def main():
         primary, scan, detail, changes = analyze(d, args.out)
     from plot_q3b import draw
     draw(primary, scan, detail, changes, args.out)
-    meta = dict(input_revision=REV if not args.data else "local", sha256=sha,
+    meta = dict(input_source=input_source(args.data), sha256=sha,
                 primary=primary, repeats=REPEATS, n_init=N_INIT, seed=SEED,
                 raw_checked=bool(args.raw), python=platform.python_version(),
                 sklearn=sklearn.__version__, pandas=pd.__version__, numpy=np.__version__)

@@ -13,8 +13,8 @@ from sklearn.metrics import adjusted_rand_score, average_precision_score
 from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold
 from threadpoolctl import threadpool_limits
 
-from frontier import (D, F, H, O, P, REV, ROOT, SEED, T, Y, classifier,
-                      design, evaluate, group_ids, load_table)
+from frontier import (D, F, H, O, P, ROOT, SEED, T, Y, classifier,
+                      design, evaluate, group_ids, input_source, load_table)
 from cluster import partition
 from open_gap import CODE, overlap
 
@@ -183,7 +183,7 @@ def main():
     assert np.isclose(trials.full.iloc[0], .85912195895)
     assert len(trials) == 30 and len(a) == 401
     assert results.n.iloc[0] == 143 and results.cells.iloc[0] == 41
-    meta = dict(sha256=digest, revision=REV if not args.data else "local",
+    meta = dict(sha256=digest, input_source=input_source(args.data),
                 raw_checked=bool(args.raw), first_seed=SEED, repeats=len(trials), **profile)
     (args.out/"run.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     print("Q3 additional checks passed.")

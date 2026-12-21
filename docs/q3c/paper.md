@@ -2,17 +2,17 @@
 
 Weight access and source-code access differ in this dataset. For example, 123 models have open weights but unreleased training code. We use weight access as a proxy for openness. The stricter analysis compares models that release both weights and open-source training code with models that release neither. Neither definition establishes that the training data are open.
 
-Of 1,102 models, 481 had both total parameters $P$ and training compute $F$ (FLOP) recorded. Requiring known weight access, release year, primary domain and organization type yielded the same 401 models as in 3(a). Coverage differed by group (221 of 350 open-weight models versus 180 of 498 non-open models). To limit extrapolation, we retained the intersection of the two groups’ central 90% parameter ranges. This retained 199 open-weight and 136 non-open models from 2013–2026. We plotted fitted comparisons only where their retained parameter ranges overlapped, from 21 million to 560 billion.
+Of 1,102 models, 481 had both total parameters $P$ and training compute $C$ (FLOP) recorded. Requiring known weight access, release year, primary domain and organization type yielded the same 401 models as in 3(a). Coverage differed by group (221 of 350 open-weight models versus 180 of 498 non-open models). To limit extrapolation, we retained the intersection of the two groups’ central 90% parameter ranges. This retained 199 open-weight and 136 non-open models from 2013–2026. We plotted fitted comparisons only where their retained parameter ranges overlapped, from 21 million to 560 billion.
 
 ## Estimating the gap
 
 The median open-weight model was larger (8.0 versus 1.94 billion parameters) and more recent (2023 versus 2021). We adjusted for these differences using ordinary least squares. With $O=1$ for open weights and $x=\log_2(P/10^{10})$, we fitted
 
 $$
-\log_2 F=\alpha+\beta x+\delta O+\theta xO+\gamma^\top Z+\varepsilon .
+\log_2 C=\alpha+\beta x+\delta O+\theta xO+\gamma^\top Z+\varepsilon .
 $$
 
-The controls $Z$ included year relative to 2020, language and vision indicators, and industry and academic participation. The adjusted ratio of geometric mean training compute (open divided by non-open) was $R(P)=2^{\delta+\theta x}$. We used the joint HC3 heteroskedasticity-robust covariance of the two coefficients to construct intervals on the log scale before back-transformation.
+Both scale variables use base-2 logs so the slopes describe a doubling. The controls $Z$ included year relative to 2020, language and vision indicators, and industry and academic participation. The adjusted ratio of geometric mean training compute (open divided by non-open) was $R(P)=2^{\delta+\theta x}$. We used the joint HC3 heteroskedasticity-robust covariance of the two coefficients to construct intervals on the log scale before back-transformation.
 
 ![Adjusted compute curves and their ratio](../../figures/q3/q3c_compute_gap.png)
 

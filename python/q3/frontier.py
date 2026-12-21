@@ -6,7 +6,6 @@ import json
 import os
 from pathlib import Path
 import platform
-import subprocess
 import warnings
 
 import numpy as np
@@ -22,7 +21,7 @@ from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
 
 ROOT = Path(__file__).resolve().parents[2]
-REV = "5572431a7bed5c0c00c16631a9c035ea53db1456"
+DEFAULT_DATA = ROOT / "data" / "models_clean.csv"
 P, F = "parameters", "training_compute_flop"
 O, Y = "is_open_weights", "is_frontier_model"
 T, D, H = "publication_year", "primary_domain", "organization_type"
@@ -30,16 +29,16 @@ SEED = 42
 N_BOOT = 1000
 
 
+def input_source(path):
+    """Record the input without exposing a user-specific absolute path."""
+    return DEFAULT_DATA.relative_to(ROOT).as_posix() if path is None else f"--data {Path(path).name}"
+
+
 def load_table(path=None, raw=None):
-    # 从 A 的固定提交读取单个文件，不切换分支，也不覆盖公共数据。
-    if path:
-        buf = path.read_bytes()
-    else:
-        r = subprocess.run(["git", "show", REV + ":data/models_clean.csv"],
-                           cwd=ROOT, capture_output=True)
-        if r.returncode:
-            raise SystemExit("Fetch origin first, or supply --data PATH to models_clean.csv")
-        buf = r.stdout
+    source = DEFAULT_DATA if path is None else Path(path)
+    if not source.is_file():
+        raise SystemExit(f"Missing Task A table: {source}. Supply --data PATH to models_clean.csv.")
+    buf = source.read_bytes()
     d = pd.read_csv(io.BytesIO(buf))
     if not d.model.is_unique or d.model.isna().any():
         raise ValueError("Expected one row per model")
@@ -250,7 +249,7 @@ def main():
         preds, summary, odds = run(d, out)
     from plot_q3a import draw
     draw(preds, summary, odds, out)
-    meta = dict(input_revision=REV if not args.data else "local", sha256=digest,
+    meta = dict(input_source=input_source(args.data), sha256=digest,
                 seed=SEED, bootstrap=N_BOOT, raw_checked=bool(args.raw),
                 python=platform.python_version(), sklearn=sklearn.__version__,
                 pandas=pd.__version__, numpy=np.__version__)

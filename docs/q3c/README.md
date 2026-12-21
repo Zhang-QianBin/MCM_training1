@@ -33,10 +33,10 @@
 
 ## 回归模型及计算过程
 
-记训练计算量为 $F$（FLOP），总参数量为 $P$，开放权重取 $O=1$，未开放取 0。设 $x=\log_2(P/10^{10})$，以 100 亿参数为参照点。
+记训练计算量为 $C$（FLOP），总参数量为 $P$，开放权重取 $O=1$，未开放取 0。设 $x=\log_2(P/10^{10})$，以 100 亿参数为参照点。
 
 $$
-\log_2 F=\alpha+\beta x+\delta O+\theta xO+\gamma^\top Z+\varepsilon .
+\log_2 C=\alpha+\beta x+\delta O+\theta xO+\gamma^\top Z+\varepsilon .
 $$
 
 控制变量 $Z$ 包含发布年份减 2020、语言和视觉领域指示变量（其余为参照），以及是否有企业、学术机构参与。两种机构可以同时参与。主模型对数尺度的 $R^2=0.804$。
@@ -101,7 +101,7 @@ $$
 .\.venv\Scripts\python.exe python/q3/check_q3c.py
 ```
 
-默认由 Git 读取 A 的固定提交 `5572431a7bed5c0c00c16631a9c035ea53db1456` 中的 `data/models_clean.csv`，无需切换分支。如有原题 CSV，可在第一行末加 `--raw "原始CSV路径"` 逐列核对。也可用 `--data "本地清洗表路径"` 指定文件，验收脚本要求与固定版本的文件指纹一致。回归、筛选和绘图均无随机抽样。
+默认从仓库内的 [公共清洗表](../../data/models_clean.csv) 读取，无需访问 Git 历史。如有原题 CSV，可在第一行末加 `--raw "原始CSV路径"` 逐列核对。也可用 `--data "本地清洗表路径"` 指定文件，验收脚本要求与固定版本的文件指纹一致。回归、筛选和绘图均无随机抽样。
 
 默认输出到本机 `outputs/q3c/`，再次运行会刷新同名结果。另存可给第一行加 `--out outputs/q3c_alt`，第二行末加 `outputs/q3c_alt`。验收通过应显示 `Q3(c) checks passed`。
 
@@ -111,6 +111,6 @@ $$
 | models.csv、coefficients.csv | 样本量、斜率、交互检验、拟合优度、各系数及稳健标准误 |
 | contrasts.csv、curves.csv | 26 个规模比较及区间、201 个曲线点和置信带 |
 | diagnostics.csv | 残差、杠杆值、Cook 距离、逐条删除后的比值 |
-| run.json、两组 PNG 和 PDF | 输入版本、文件指纹、筛选范围、原表核对状态、插图 |
+| run.json、两组 PNG 和 PDF | 输入来源、文件指纹、筛选范围、原表核对状态、插图 |
 
 复核时可打开 contrasts.csv，筛选 parameters 等于 100000000000，比较 primary 和 no_known_sparse 两行。请把比值和置信区间一起交给负责第五问的队友。
