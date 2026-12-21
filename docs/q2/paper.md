@@ -1,76 +1,83 @@
 # 2. Statistical Modeling of AI Model Influence
 
-## 2.1 Multiple Linear Regression Model Specification
+## 2.1 Multiple linear regression
 
-To quantify the structural drivers of scholarly influence, we model citation counts on the observed available-case sample ($n = 316$ models with complete scale, citation, and metadata records). Because raw `citations` spans five orders of magnitude ($\text{skewness} = +6.391$) and contains three zero-citation observations, we apply the log-plus-one transformation $Y_i = \log_{10}(\text{citations}_i + 1)$. Our baseline multiple linear regression incorporates continuous scale and time variables alongside categorical controls for openness, frontier status, institutional affiliation (baseline: `Academia Only`), and primary domain (baseline: `Language`):
+We use scholarly citations as an observable measure of influence. The primary regression sample contains 316 models with observed parameter counts, training FLOP and citations, including 44 models with unknown weight status. The catalog contains three zero-citation records, two of which enter this regression. To reduce the influence of the highly right-skewed citation distribution (skewness 6.391 among the 624 observed records), we model $Y_i=\log_{10}(\text{citations}_i+1)$ by ordinary least squares (OLS).
 
-$$Y_i = \beta_0 + \beta_1 \log_{10}(P_i) + \beta_2 \log_{10}(C_i) + \beta_3 \text{Year}_i + \beta_4 \mathbb{I}(\text{Open}_i) + \beta_5 \mathbb{I}(\text{Open Unknown}_i) + \beta_6 \mathbb{I}(\text{Frontier}_i) + \boldsymbol{\gamma}^\top \mathbf{Org}_i + \boldsymbol{\delta}^\top \mathbf{Domain}_i + \varepsilon_i.$$
+$$
+Y_i=\beta_0+\beta_1\log_{10}P_i+\beta_2\log_{10}C_i+\beta_3\text{Year}_i+\beta_4O_i+\beta_5U_i+\beta_6F_i+\boldsymbol{\gamma}^\top\mathbf{Org}_i+\boldsymbol{\delta}^\top\mathbf{Domain}_i+\varepsilon_i.
+$$
 
-Crucially, `is_open_unknown` is included as an explicit indicator rather than imputing unknown openness to closed-weight, preserving clean identification of the open-weight effect relative to verified closed-weight models. Under this log-linear specification, a one-order-of-magnitude ($10\times$) increase in training compute changes expected citations by a multiplicative factor of $10^{\beta_2}$, while a binary indicator shift multiplies expected citations by $10^{\beta_j}$.
+Here $P_i$ is the parameter count, $C_i$ is total training FLOP, $O_i$ indicates open weights, $U_i$ indicates unknown weight status, and $F_i$ indicates a frontier model. Verified non-open weights, academia-only institutions and language models form the categorical reference groups. The separate unknown-weight indicator distinguishes recorded openness from missing disclosure.
 
-The full 17-predictor OLS model achieves strong overall explanatory power ($R^2 = 0.3655$, $\text{Adjusted } R^2 = 0.3293$, $\text{RMSE} = 0.8187$, $F_{17, 298} = 10.10, p < 10^{-15}$, $\text{AIC} = 806.33$, $\text{BIC} = 873.93$). Even before variable selection, `log10_compute` ($\hat{\beta}_2 = +0.1082$, HC3 $p = 0.020$), `is_open_weights` ($\hat{\beta}_4 = +0.4928$, $p < 0.001$, corresponding to a **$3.11\times$ citation multiplier**), `is_frontier_model` ($\hat{\beta}_6 = +0.4902$, $p = 0.002$, **$3.09\times$ multiplier**), and `org_Industry_Only` ($\hat{\gamma}_1 = +0.3553$, $p = 0.019$, **$2.27\times$ multiplier**) emerge as statistically significant positive drivers, whereas `log10_parameters` is statistically insignificant once compute is controlled ($p = 0.142$).
+The full 17-predictor model has $R^2=0.3655$, adjusted $R^2=0.3293$, and in-sample RMSE 0.8187 on the log scale. The coefficients describe conditional associations. A tenfold increase in compute multiplies the fitted geometric mean of citations plus one by $10^{\beta_2}$. Likewise, a binary indicator shift corresponds to a ratio of $10^{\beta_j}$ relative to its reference category, holding the other covariates fixed.
 
----
+Training compute is positively associated with citations ($\hat\beta_2=0.1082$, 95% HC3 CI [0.0171, 0.1994], $p=0.020$), corresponding to a factor of 1.28 per tenfold increase. The estimated ratios for open weights, a frontier label, and industry-only affiliation are 3.11 ($p<0.001$), 3.09 ($p=0.002$), and 2.27 ($p=0.019$), respectively. Vision, multimodal and image-generation models also have positive coefficients relative to language models. The parameter coefficient is uncertain given compute and the remaining controls ($p=0.142$). The estimates apply to the observed notable-model sample and are conditional on the model specification.
 
-## 2.2 Multicollinearity, Heteroscedasticity Diagnostics, and Variable Selection
+## 2.2 Diagnostics and variable selection
 
-### Multicollinearity (VIF) and Heteroscedasticity (Breusch-Pagan)
-Computing Variance Inflation Factors (VIF) on the full 17-variable model confirms substantial collinearity among the three co-evolving scaling dimensions: `log10_compute` ($\text{VIF} = 8.868$), `log10_parameters` ($\text{VIF} = 6.202$), and `publication_year` ($\text{VIF} = 5.068$). All remaining categorical indicators exhibit low collinearity ($\text{VIF} \le 2.571$). This reflects the empirical scaling law established in Section 1.3 ($r = 0.922$ between log-parameters and log-compute): parameter count and compute carry overlapping variance, inflating classical standard errors.
+### Multicollinearity and heteroscedasticity
 
-To diagnose heteroscedasticity, we inspect the Residuals-vs-Fitted and Normal Q-Q plots (Figure 6) and execute the Breusch-Pagan Lagrange Multiplier test. The test yields $\text{LM} = 32.733$ ($\text{df} = 17, p = 0.0122 < 0.05$), formally rejecting homoscedasticity. While the Q-Q plot confirms approximate residual normality ($r = 0.992$), non-constant error variance across fitted citation levels invalidates classical OLS standard errors. Accordingly, all hypothesis tests and 95% confidence intervals in our final models use **HC3 heteroscedasticity-consistent robust standard errors**.
+The variance inflation factors (VIFs) are 8.868 for log compute, 6.202 for log parameters, and 5.068 for publication year. The remaining variables have VIFs at most 2.571. The correlation between log parameters and log compute is 0.922 among the 481 records with both measures and 0.867 in the 316 regression records. This collinearity increases uncertainty in the individual scale coefficients.
+
+The residual-versus-fitted plot and Breusch-Pagan test assess heteroscedasticity (Figure 6). The test statistic is $\text{LM}=32.733$ with 17 degrees of freedom ($p=0.0122$), providing evidence of nonconstant error variance. The normal Q-Q correlation is 0.997, suggesting broadly linear alignment with normal quantiles. The coefficient tests and intervals for the observed-sample regressions use HC3 heteroscedasticity-consistent standard errors.
 
 ![OLS residual diagnostics and Q-Q plot](../../figures/fig6_regression_diagnostics.png)
-*Figure 6: (a) Residuals versus fitted values showing mild variance dispersion (Breusch-Pagan $p = 0.0122$) and (b) Normal Q-Q plot of residuals.*
 
-### Multi-Method Variable Selection Comparison
-We systematically compare four variable selection strategies: bidirectional Stepwise regression ($p_{\text{enter}}=0.05, p_{\text{remove}}=0.10$), greedy AIC minimization, greedy BIC minimization, and 10-fold cross-validated Lasso regularization (evaluating both $\lambda_{\min}$ and the parsimonious $\lambda_{1\text{se}}$ rule; Figure 7).
+*Figure 6. Residual diagnostics for the full model. (a) Residuals versus fitted values, (b) normal Q-Q plot.*
 
-| Model Specification | Vars | $R^2$ | Adj. $R^2$ | RMSE | AIC | BIC | Max VIF |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Full Model (Baseline) | 17 | 0.3655 | 0.3293 | 0.8187 | 806.33 | 873.93 | 8.87 |
-| **Stepwise ($p<0.05$) / AIC Optimal** | **9** | **0.3551** | **0.3362** | **0.8253** | **795.45** | **833.01** | **5.11** |
-| **BIC Optimal / Lasso ($\lambda_{1\text{se}}$)** | **7** | **0.3366** | **0.3215** | **0.8372** | **800.43** | **830.48** | **1.67** |
+### Comparison of variable selection methods
+
+We compare bidirectional stepwise selection using conventional OLS p-values (entry 0.05, removal 0.10), greedy AIC and BIC selection, and Lasso with tenfold cross-validation at the minimum-error and one-standard-error penalties (Figure 7). Table 4 reports statistics from OLS refitting the variables selected by each method on the same 316 observations.
+
+| Model specification | Variables | $R^2$ | Adj. $R^2$ | RMSE | AIC | BIC | Max VIF |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Full model | 17 | 0.3655 | 0.3293 | 0.8187 | 806.33 | 873.93 | 8.87 |
+| Stepwise / AIC | 9 | 0.3551 | 0.3362 | 0.8253 | 795.45 | 833.01 | 5.11 |
+| BIC / Lasso ($\lambda_{1\text{se}}$) | 7 | 0.3366 | 0.3215 | 0.8372 | 800.43 | 830.48 | 1.67 |
 | Lasso ($\lambda_{\min}$) | 10 | 0.3543 | 0.3331 | 0.8259 | 797.86 | 839.17 | 2.39 |
 
-*Table 4: Comparison of model fit, information criteria, and maximum VIF across variable selection methods.*
+*Table 4. In-sample statistics of OLS refits following variable selection.*
 
-Notably, **Stepwise and AIC converge to the exact same 9-variable model**, while **BIC and Lasso ($\lambda_{1\text{se}}$) converge to the exact same 7-variable parsimonious core**: `is_open_weights`, `is_open_unknown`, `is_frontier_model`, `org_Industry_Only`, `dom_Vision`, `dom_Multimodal`, and `dom_Image_generation`. Notice how BIC/Lasso($\lambda_{1\text{se}}$) drops collinear scale variables to slash Max VIF from $8.87$ to $1.67$, whereas the AIC/Stepwise model retains `log10_compute` ($\hat{\beta}=+0.0913, p=0.0025$) and `log10_parameters` ($\hat{\beta}=-0.1182, p=0.0201$), achieving the highest Adjusted $R^2$ ($0.3362$) and lowest AIC ($795.45$) while lowering Max VIF to $5.11$ (near the threshold of 5). **We select the 9-variable AIC/Stepwise model with HC3 standard errors as our final specification** because it maximizes predictive efficiency, preserves key physical scale controls required for policy interpretation, and eliminates redundant domain/year noise; simultaneously, the 7-variable BIC/Lasso($\lambda_{1\text{se}}$) core confirms that openness, frontier status, industry backing, and high-citation visual/multimodal domains are invariant to regularization.
+Stepwise and AIC select the same nine variables, while BIC and Lasso ($\lambda_{1\text{se}}$) select seven. The seven shared predictors capture weight access (open and unknown), frontier status, industry-only affiliation and three domains (vision, multimodal and image generation). We select the nine-variable model for a compact summary because it has the lowest AIC among the specifications compared and retains both scale measures. The reference groups for the reduced domain and institution indicators now combine the omitted categories. The maximum VIF falls from 8.87 to 5.11, with residual collinearity remaining. The BIC-selected model further reduces VIF by excluding both scale variables.
+
+In the nine-variable model, the estimated log-compute coefficient is 0.0913 (HC3 $p=0.0025$), the log-parameter coefficient is $-0.1182$ ($p=0.0201$), and the open-weight coefficient is 0.4871, corresponding to a geometric mean ratio of 3.07. The omission of release year changes the conditioning set. We therefore use the full 17-predictor model for our primary interpretation and the temporal comparison in Section 2.3. The selected-model p-values are exploratory because HC3 addresses heteroscedasticity without accounting for selection uncertainty. In-sample fit and AIC do not establish the predictive accuracy of the OLS refits on new records.
 
 ![Lasso 10-fold CV curve and regularization path](../../figures/fig7_lasso_cv_path.png)
-*Figure 7: (a) 10-fold cross-validation MSE across $\log_{10}(\lambda)$ marking $\lambda_{\min}$ and $\lambda_{1\text{se}}$; (b) standardized Lasso coefficient paths.*
 
----
+*Figure 7. (a) Cross-validation MSE along the Lasso penalty path, (b) standardized coefficient paths.*
 
-## 2.3 Post-2015 Subsample Stability and Critique of Citation Metrics
+## 2.3 Post-2015 stability and limitations of citations
 
-To test structural stability in the modern deep learning and Transformer era, we refit the full regression specification on models published after 2015 (`publication_year > 2015`, $n = 272$) and compare against both the full observed sample ($n = 316$) and the MICE-imputed full catalog ($n = 1{,}102$) as a missingness robustness check (Table 5, Figure 8).
+We refit the full specification on the 272 records released after 2015, including seven with unknown weight status. As a missingness sensitivity analysis, we also use 20 multiply imputed versions of the full catalog ($n=1{,}102$), retaining the three target variables and auxiliary variables specified in Section 1 and incorporating weight status, including unknown status. We fit the same regression separately in each completed dataset using HC3 covariance estimates and pool coefficients and their variances using Rubin's rules. If $\bar U$ is the average within-imputation variance and $B$ is the between-imputation variance of a coefficient estimate, its total variance is $\bar U+(1+1/20)B$. The approximate two-sided t tests use $\nu=19[1+\bar U/(1.05B)]^2$ degrees of freedom. This sensitivity analysis assumes that the included predictors capture the relevant missingness patterns. Selective non-disclosure related to unobserved model scale and the mixed units of training dataset size could violate the modeling assumptions.
 
-| Core Predictor | Full Sample ($n=316$) Coef (HC3 $p$) | Post-2015 ($n=272$) Coef (HC3 $p$) | MICE Robustness ($n=1{,}102$) Coef (HC3 $p$) |
+| Core predictor | Full sample ($n=316$), coefficient (HC3 $p$) | Post-2015 ($n=272$), coefficient (HC3 $p$) | MI ($n=1{,}102$), pooled coefficient (approx. pooled $p$) |
 | :--- | :---: | :---: | :---: |
-| `log10_parameters` | $-0.0920$ (0.1415) | $-0.0054$ (0.9330) | $-0.2096$ ($<0.001$) |
-| `log10_compute` | $+0.1082$ (0.0201) | **$+0.2244$ ($<0.001$)** | $+0.1641$ ($<0.001$) |
-| `publication_year` | $-0.0109$ (0.4424) | **$-0.2305$ ($<0.001$)** | $-0.0175$ (0.0142) |
-| `is_open_weights` | $+0.4928$ ($<0.001$) | **$+0.6060$ ($<0.001$)** | $+0.1611$ (0.0012) |
-| `is_frontier_model` | $+0.4902$ (0.0022) | $+0.1395$ (0.4199) | $+0.5275$ ($<0.001$) |
-| `org_Industry_Only` | $+0.3553$ (0.0190) | $+0.3894$ (0.0153) | $+0.0776$ (0.3204) |
-| Model Fit ($R^2$ / Adj. $R^2$) | $0.3655$ / $0.3293$ | **$0.4132$ / $0.3740$** | $0.3847$ / $0.3751$ |
+| `log10_parameters` | $-0.0920$ (0.1415) | $-0.0054$ (0.9330) | $-0.0858$ (0.1214) |
+| `log10_compute` | $+0.1082$ (0.0201) | $+0.2244$ ($<0.001$) | $+0.0927$ (0.0094) |
+| `publication_year` | $-0.0109$ (0.4424) | $-0.2305$ ($<0.001$) | $-0.0067$ (0.3918) |
+| `is_open_weights` | $+0.4928$ ($<0.001$) | $+0.6060$ ($<0.001$) | $+0.3944$ ($<0.001$) |
+| `is_frontier_model` | $+0.4902$ (0.0022) | $+0.1395$ (0.4199) | $+0.5307$ ($<0.001$) |
+| `org_Industry_Only` | $+0.3553$ (0.0190) | $+0.3894$ (0.0153) | $+0.1895$ (0.0498) |
 
-*Table 5: Core coefficient stability across full observed sample, post-2015 subsample, and MICE robustness check.*
+*Table 5. Core coefficient estimates from the observed full and post-2015 samples, and pooled estimates from multiple imputation.*
 
 ![Coefficient stability forest plot](../../figures/fig8_coefficient_stability.png)
-*Figure 8: Comparison of core regression coefficients and 95% HC3 confidence intervals between the full sample ($n = 316$) and the post-2015 subsample ($n = 272$).*
 
-Restricting to post-2015 models raises explanatory power ($R^2$ increases from $0.3655$ to $0.4132$; RMSE falls from $0.8187$ to $0.7410$) and uncovers three regime shifts:
-1. **Open-weight releases remain the strongest and most stable amplifier**: Its coefficient rises from $+0.4928$ ($3.11\times$) to $+0.6060$ ($p < 0.001$, **$4.04\times$ citation boost**), demonstrating that public weight release enables community fine-tuning, benchmarking, and rapid academic adoption.
-2. **Compute intensity overtakes raw parameter count and frontier labels**: Post-2015, the `log10_compute` coefficient more than doubles ($+0.1082 \to +0.2244, p < 0.001$), while `log10_parameters` vanishes to zero ($-0.0054, p = 0.933$) and `is_frontier_model` loses conditional significance ($p = 0.420$). This confirms that modern scholarly breakthroughs are driven by compute-scaled training rather than parameter inflation alone.
-3. **Severe citation-lag effect emerges post-2015**: `publication_year` shifts from insignificant ($-0.0109, p = 0.442$) to strongly negative (**$-0.2305, p < 0.001$**, implying citations drop by $\sim 41\%$ per newer release year) simply because 2024–2026 models have had insufficient time to accumulate references.
+*Figure 8. Core coefficient estimates and 95% HC3 intervals from the full and post-2015 observed samples.*
 
-### Can Citations Alone Measure AI Model Influence?
-Our statistical findings directly prove that **citations alone are an inadequate and biased proxy for AI model influence**, for four reasons: (i) **Citation lag**, evidenced by the $-0.2305$/yr post-2015 time penalty that severely undervalues recent breakthroughs; (ii) **Academic–commercial bias**, as industry-only models have $2.97\times$ higher odds of missing citations (Section 1.1) because many commercial flagship models are deployed via APIs without peer-reviewed papers; (iii) **High missingness (43.4%)** and Epoch AI selection criteria bias; and (iv) **Blindness to downstream engineering adoption**.
+The recent-sample model has $R^2=0.4132$, adjusted $R^2=0.3740$, and in-sample RMSE 0.7410. Three differences are apparent in the descriptive comparisons.
 
-A comprehensive influence assessment framework should therefore pair citation counts with five complementary indicators:
-1. **Ecosystem reuse & derivative lineage**: Downstream fine-tune count (e.g., frequency of appearing as `base_model`), HuggingFace downloads, and GitHub stars/forks;
-2. **Standardized capability benchmarks**: Performance gains on held-out SOTA evaluations (e.g., MMLU, GPQA, SWE-bench) normalized by compute efficiency;
-3. **Commercial & developer penetration**: Monthly active API usage, enterprise deployment share, and inference traffic;
-4. **Time-normalized citation metrics**: Age-adjusted citation velocity (citations per year since release) or field-weighted citation impact (FWCI);
-5. **Societal & policy footprint**: Mentions in regulatory frameworks, safety audits, and cross-disciplinary scientific applications.
+- Holding other variables fixed, the geometric mean of citations plus one for open-weight models relative to verified non-open models is 3.11 in the full sample (95% CI [1.88, 5.13]) and 4.04 in the recent sample (95% CI [2.53, 6.44]).
+- The compute coefficient increases from 0.1082 to 0.2244 (recent 95% CI [0.1192, 0.3297]), while the parameter coefficient is near zero in the recent sample and the frontier coefficient falls from 0.4902 to 0.1395. The uncertainty in the latter two coefficients is substantial.
+- The recent-sample year coefficient is $-0.2305$ (95% CI [-0.3232, -0.1377]), corresponding to a fitted geometric mean ratio of 0.588 for citations plus one per later release year. Shorter exposure to citation accumulation is a plausible explanation, along with changes in model cohorts and reporting practices.
+
+In the pooled analysis, the compute and open-weight coefficients remain positive, while the estimate for year is close to zero. The industry-only result is sensitive to imputation draws. Its approximate p-value is 0.0498 with seed 2027 and 0.0697 and 0.0526 in two further runs of 20 imputations each (seeds 2028 and 2029). We therefore avoid a firm significance claim for this coefficient.
+
+The two observed samples overlap. Differences between their coefficients and significance levels are descriptive and would require a separate interaction test to establish a structural change. These regressions estimate conditional associations, and unmeasured factors and selective disclosure limit causal interpretation.
+
+### Can citations alone measure model influence?
+
+Citations capture scholarly attention and are affected by the time available for accumulation, field-specific citation practices, and data coverage. Citation counts are missing in 43.4% of the catalog. The adjusted odds of citation missingness for industry-only models are 2.97 times those of other models combined, including unknown institutional affiliations (Section 1.1). Commercial deployment without conventional publications is one possible explanation. The catalog's selection criteria further limit generalization.
+
+We recommend supplementing citations with age- and field-normalized citation measures, downstream model reuse and downloads, standardized capability and efficiency benchmarks, developer or commercial adoption indicators, and societal or policy applications. These complementary measures capture different aspects of model influence.
