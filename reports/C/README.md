@@ -3,7 +3,7 @@
 ## 数据与软件环境
 
 - 本题源文件放置在仓库根目录下的 `data/local/notable_ai_models(1950-2026).csv`。原始题包 1,102 行 × 62 列，数据截止日为 2026-11-10。交付包不含该原始文件、A 公共清洗表或本地验收目录，使用前请将原题附件放入指定路径。
-- A 的公共数据接口为 `data/models_clean.csv`（1,102 行 × 74 列），保留原始观测列。可按[完整复现包](../MCM_Problem_C_Analysis.zip)中的指引从原始附件重新生成。第 3 问的验证说明见 [Q3 验收记录](../../docs/q3_review.md)。
+- A 的公共数据接口为 `data/models_clean.csv`（1,102 行 × 74 列），保留原始观测列。可按[完整复现包](../2026_MCM_training/2026_MCM_training_Analysis.zip)中的指引从原始附件重新生成。第 3 问的验证说明见 [Q3 验收记录](../../docs/q3_review.md)。
 - 在仓库根目录 PowerShell 执行。Python 3.12，numpy 2.5.5、scipy 1.18.1、matplotlib 3.11.2，依赖见 `python/requirements-q4a.txt`。C 中计算与制图是确定性的，不使用随机种子。
 - A 的全样本 MICE 结果没有用于本次第 4 问预测，避免未来信息进入滚动回测。
 
@@ -41,4 +41,4 @@ py -3.12 -m venv .venv
 
 ## AI 使用记录
 
-使用 OpenAI GPT-6.2 Sol 辅助拟定模型、生成与修订 Python 代码、数据统计、撰写报告与生成图表；主会话按题面、原始数据与 A/B 交接材料验收。4(b) 使用模型作者原始论文进行架构和词元证据核对，具体来源见架构证据 CSV。[英文合稿](../MCM_Problem_C.pdf)的最后一页单列 AI 使用披露。
+使用 OpenAI GPT-6.2 Sol 辅助拟定模型、生成与修订 Python 代码、数据统计、撰写报告与生成图表；主会话按题面、原始数据与 A/B 交接材料验收。4(b) 使用模型作者原始论文进行架构和词元证据核对，具体来源见架构证据 CSV。[英文合稿](../2026_MCM_training/2026_MCM_training.pdf)的最后一页单列 AI 使用披露。

@@ -1,0 +1,32 @@
+b = [
+    [
+        ('h', 'Clustering by Training Scale'),
+        ('p', 'Clustering tests whether notable models form distinct technical profiles without relying on frontier labels or weight status. We retain all 481 models from 1950–2026 with positive recorded P (total parameters) and C (training FLOP), including estimates, covering 43.6% of the catalog [R1]. The assumption is that proximity in standardized log-scale measures captures similarity in training scale. Year, domain, weight access and frontier labels are reserved for interpretation.'),
+        ('p', 'We standardize log<sub>10</sub>P and log<sub>10</sub>C to zero mean and unit variance. For K = 2–6, Lloyd’s K-means minimizes within-group squared Euclidean distances, retaining the best of 30 k-means++ initializations (seed 42). We choose K by the mean silhouette [R6]. For each point, a is its average within-group distance and b its average distance to the nearest alternative group.'),
+        ('eq', 's = (b − a)/max(a, b)'),
+        ('p', 'To assess stability, we repeatedly sample 384 models without replacement, refit standardization and centers, then assign all 481 records. Thirty refits per K yield adjusted Rand indices (ARI), correcting for chance agreement. An ARI of 1 indicates identical partitions up to label order.'),
+        ('fig', 'q3b_scale.png', 133, 'Figure 11. Training scale (A), mean silhouette (B) and median ARI (C). Stars mark observations nearest standardized centroids. ARI bars span the middle 50% of refits and represent interquartile ranges.'),
+        ('p', 'K = 2 gives the highest mean silhouette (0.558 versus 0.538 for K = 3 and 0.473 for K = 5). The median ARIs for K = 2 and 5 are 0.965 and 0.966; their interquartile ranges are 0.758–0.991 and 0.947–0.986. Five groups are more consistently reproduced but less distinctly separated. We retain two groups to summarize broad scale differences.'),
+        ('table', [0.46, 0.27, 0.27], [
+            ['Characteristic', 'Smaller Scale', 'Larger Scale'],
+            ['Models / median release year', '124 / 2011', '357 / 2022'],
+            ['Median parameters', '2.435 million', '7.762 billion'],
+            ['Median training FLOP', '3.01 × 10<super>15</super>', '3.30 × 10<super>22</super>'],
+            ['Median FLOP per parameter', '6.08 × 10<super>8</super>', '5.61 × 10<super>12</super>'],
+            ['Most frequent domain', 'Vision (49)', 'Language (216)'],
+            ['Frontier labels', '40/124', '54/357'],
+            ['Open weights (known status)', '13/60', '208/341'],
+            ['Models with cost records', '6/124', '151/357'],
+        ], 'Table 9. Technical profiles of the two scale groups. FLOP per parameter is computed individually before taking the median.'),
+        ('p', 'The smaller group is older and vision-led; the larger group is language-led with greater compute intensity. There are 94 historical frontier labels across the two groups, of which 44 enter the classifier in Section 3(a). Only six smaller models report costs, limiting the interpretation of low-cost open-weight profiles.'),
+    ],
+    [
+        ('h', 'Technical Differences and Sensitivity'),
+        ('p', 'The log-scale measures correlate strongly (r = 0.922). Their standardized sum divided by √2 is the first principal component, capturing 96.1% of variance. Two-cluster fitting on this component alone reproduces all 481 assignments (ARI = 1). The groups consequently summarize overall training scale. FLOP per parameter reflects compute intensity and has no direct interpretation as model capability.'),
+        ('p', 'Active parameter counts are recorded for one of 124 smaller and 146 of 357 larger models. Of the latter, 90 report equal active and total counts; 56 report fewer active parameters, with a median active share of 5.75% and median release year of 2025 versus 2023 for the equal-count group. This reveals variation within the larger group. Missing or inapplicable activation fields limit comparisons of architecture prevalence.'),
+        ('fig', 'q3b_sensitivity.png', 163, 'Figure 12. The 2018–2026 refit (A; 165 smaller, 192 larger) and membership changes (B). Groups are ordered by centroid compute. Feature additions use identical records for both fits; other comparisons use the overlapping subset of the full-period fit.'),
+        ('p', 'Limiting the sample to the 157 models with cost records changes 82 assignments, even with the original two features (ARI = −0.012). Adding log training cost in constant 2023 USD changes eight assignments relative to the two-feature refit on these records (ARI = 0.805). The resulting smaller and larger groups contain 92 and 65 models with median estimated costs of USD 3,861 and 427,179. These comparisons suggest that restricting the sample by disclosure can influence the partition more strongly than adding cost as a feature. The cost contrast is descriptive because cost helps define the groups.'),
+        ('p', 'Although 141 models have all four measures, dataset sizes use different units across modalities. Among 74 language models, adding log dataset size to the three-feature fit changes one assignment (ARI = 0.946). Units remain unverified, limiting interpretation of dataset size. Excluding speculative compute estimates changes none of 432 assignments; excluding fine-tunes changes two of 420.'),
+        ('p', 'In the 357-model 2018–2026 cohort, 332 originally belong to the larger group; 140 (including BERT-Large) move to the smaller group and 192 stay larger. All 25 initially smaller models remain smaller. The 140/357 switch rate (39.2%) shows how the comparison period affects relative scale. This reinforces the need to report the cohort and disclosure coverage alongside scale profiles.'),
+    ],
+]
