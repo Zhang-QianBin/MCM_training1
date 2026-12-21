@@ -1,0 +1,10 @@
+model,family,source,architecture_evidence,disclosed_tokens,token_evidence
+GPT-3 175B (davinci),GPT-3,https://arxiv.org/abs/2005.14165,Section 2.1 dense weights with alternating local attention and no expert routing; Hoffmann et al Table 1 classifies as dense,3e11,Page 8 Table 2.1 caption; page 9 Table 2.2 sampling during 300B training tokens
+Gopher (280B),Gopher,https://arxiv.org/abs/2112.11446,Transformer architecture; Hoffmann et al Table 1 classifies as dense,3e11,Section 3 training on 300B tokens
+Chinchilla,Chinchilla,https://arxiv.org/abs/2203.15556,Table 1 dense Transformer,1.4e12,Table 1 training tokens
+OPT-175B,OPT,https://arxiv.org/abs/2205.01068,Section 2 decoder-only Transformer,,Page 2 Section 2.3 reports corpus size 180B; no verified equivalent processed token total
+LLaMA-65B,Llama,https://arxiv.org/abs/2302.13971,Section 2.2 full SwiGLU Transformer,1.4e12,Table 2 training tokens
+Llama 2-7B,Llama,https://arxiv.org/abs/2307.09288,Section 2 standard autoregressive Transformer,2e12,Table 1 pretraining tokens
+Llama 2-70B,Llama,https://arxiv.org/abs/2307.09288,Section 2 standard autoregressive Transformer with GQA,2e12,Table 1 pretraining tokens
+Llama 3.1-405B,Llama,https://arxiv.org/abs/2407.21783,Section 1 explicit dense Transformer,15.6e12,Sections 1 and 2 pretraining tokens
+Falcon-180B,Falcon,https://arxiv.org/abs/2311.16867,Autoregressive decoder-only Transformer with shared KV,3.5e12,Page 2 Section 1 and Table 1: Falcon-180B pretraining 3500B tokens
