@@ -18,7 +18,7 @@
 
 ---
 
-## 2. 关键字段接口核对（对齐 `A任务.docx`）
+## 2. 关键字段接口核对
 
 | 用途 | 字段名 | 口径与核对结果 |
 | :--- | :--- | :--- |
@@ -44,10 +44,10 @@
 - `era_bin`：年代分段（`1950-1999`, `2000-2011`, `2012-2017`, `2018-2021`, `2022-2026`）。
 - `log10_citations_p1`：$\log_{10}(\text{citations} + 1)$，妥善处理 3 条 `citations == 0` 记录。
 - `anomaly_flag`, `anomaly_reason`：对数尺度 Tukey IQR（1.5×IQR）与 MAD Modified Z-score（$|M_i| > 3.5$）**取并集（任一命中即标记）**检测出的统计极值标记，共 31 个模型 41 条记录（精确构成：**19 条低参数量 + 19 条低训练计算量 + 3 条零引用**）。所有记录均已核验并保留，**请下游按触发字段分别判断是否处理，切勿因零引用或单字段标记而整行删除有效规模记录**。
-- `log10_parameters_imputed_mice`, `log10_compute_imputed_mice`, `log10_citations_p1_imputed_mice`：基于 MICE（$m=5$）在对数尺度下的多重插补合并值，**仅推荐用于全样本截面敏感性对照**，主分析请使用原始观测列。
-  - **插补配置**：目标列为上述 3 个对数指标；辅助特征为 `publication_year`, `domain_grouped`, `org_category`, `is_frontier_model`, `has_industry`, `has_academia`, `log10_training_dataset_size`（辅助特征缺失以中位数填补）；随机种子 `seed=2027`，链式迭代 `max_iter=15`，采用 Bayesian Ridge-like 后验抽样生成 $m=5$ 套完整数据并取 Rubin 均值合并。
+- `log10_parameters_imputed_mice`, `log10_compute_imputed_mice`, `log10_citations_p1_imputed_mice`：第 1 问方案 C 的五份插补对数值逐格平均，**仅作描述统计对照**。主分析保留原始观测。均值列不能体现插补间不确定性，禁止以单次回归替代第 2 问的合并推断。
+  - **插补配置**：目标列为上述 3 个对数指标；辅助特征为 `publication_year`, `domain_grouped`, `org_category`, `is_frontier_model`, `has_industry`, `has_academia`, `log10_training_dataset_size`（辅助特征缺失以中位数填补）；随机种子 `seed=2027`，链式迭代 `max_iter=15`，采用 Bayesian Ridge-like 后验抽样生成 $m=5$ 套完整数据并逐格取算术平均。
   - **物理下界与适用性**：已对插补值施加物理下界约束（$\log_{10}(\text{parameters}) \ge 0$、$\log_{10}(\text{compute}) \ge 0$、$\log_{10}(\text{citations}+1) \ge 0$），避免早期非神经网络/规则系统（如 1968 年 `GLEE`）出现 `< 1` 个参数的非物理估计；同时需注意早期符号系统本身未必适用现代参数量口径。
-  - **滚动回测防泄漏提示**：当前表中的 `*_imputed_mice` 基于 1950–2026 全样本拟合；若第 4 问使用插补数据做**滚动回测（Rolling Backtest）**，请在每轮回测中仅使用训练截止年及以前样本调用 `run_mice_imputation()` 重新拟合，避免引入未来信息。
+  - **滚动回测防泄漏提示**：当前表中的 `*_imputed_mice` 基于 1950–2026 全样本拟合；第 4 问主分析使用原始观测。若要在滚动回测中比较插补方案，请在每轮中仅使用训练截止年及以前样本调用 `run_mice_imputation()` 重新拟合，避免引入未来信息。
 - `parameters_source_flag`, `compute_source_flag`, `citations_source_flag`：标记每行对应指标为 `observed` 或 `imputed_mice`。
 
 ---
@@ -61,6 +61,26 @@
 
 ## 5. 运行环境与数值复现基准
 
-- **生成环境**：Windows 10/11，Python `3.11.8`，`numpy==2.4.6`，`pandas==2.3.3`，`scipy==1.17.1`，`matplotlib==3.10.7`（脚本已将 `boxplot` 的 `labels=` 更新为 `tick_labels=`，兼容 Matplotlib `3.9`–`3.11+`）。
+- **原公共表生成环境**：Windows 10/11，Python `3.11.8`，`numpy==2.4.6`，`pandas==2.3.3`，`scipy==1.17.1`，`matplotlib==3.10.7`（脚本已将 `boxplot` 的 `labels=` 更新为 `tick_labels=`，兼容 Matplotlib `3.9`–`3.11+`）。
 - **跨环境确定性改进**：MICE 后验参数抽样已由 `rng.multivariate_normal`（默认底层 SVD 分解，跨 BLAS/NumPy 版本存在奇异向量符号歧义）改为数学上唯一确定的 **Cholesky 分解**（`np.linalg.cholesky`），大幅提升跨环境数值一致性。
 - **复核基准**：主分析以原始观测列为准（100% 确定性一致）；敏感性对照若需与本表完全逐格对齐，可直接读取已固化的 `data/models_clean.csv`。
+
+## 6. 论文修订版复现
+
+在仓库根目录安装 Python 3 和 python/requirements.txt 中的包。将题给原表放在 data/local 目录，然后依次执行以下命令。
+
+~~~powershell
+python -m pip install -r python/requirements.txt
+python python/01_clean_and_eda.py
+python python/02_influence_regression.py
+python python/check_q1_q2.py
+~~~
+
+本轮核验环境为 Python 3.12.10、NumPy 2.3.5、pandas 3.0.1、SciPy 1.16.3、Matplotlib 3.10.7。两份公共 CSV 为 UTF-8，使用原发布版 CRLF 换行，以保持 B 依赖的文件指纹。表格输出到 outputs/tables，图表输出到 figures。第 2 问也可单独读取现成的公共表运行。
+
+- 第 1 问的 table1a_missing_by_group.csv 按年份、年代、机构和权重状态分别列出 62 个字段的缺失数量与比例。table1c_weight_comparisons.csv 报告每个指标各自的有效组数、原单位中位数和双侧 Mann–Whitney 检验结果。
+- 第 2 问的 table2b_diagnostics.csv 对应完整模型的拟合和诊断。table2b_model_comparison.csv 的 RMSE_in_sample 来自变量选择后的同样本 OLS 重拟合。完整模型用于条件关联解释，9 项精简模型用于辅助呈现。
+- 第 2 问从原始观测重新插补。使用方案 C 的三个目标及辅助变量，并增加“开放权重”“权重状态未知”两个指示变量。种子 2027，每份 15 轮，独立生成 20 份完成数据，各自按完整模型回归。table2c_mi_draws.csv 保存各次估计及 HC3 标准误，table2c_mi_pooled.csv 列出平均系数、组内平均方差 U、组间样本方差 B、合并标准误、近似自由度、双侧 p 值和区间。按 Rubin 规则，合并方差为 U + 1.05B，自由度近似为 19(1+U/(1.05B))²。table2c_stability_comparison.csv 对应表 5。table2c_mi_seed_check.csv 另含种子 2028 和 2029 的两次完整复算。
+- 插补依赖给定协变量后的缺失机制及模型假设。跨模态训练数据量的单位不一致，且未披露情况可能与未观测规模相关。因此插补仅供敏感性对照。预测和分类任务不可直接使用全时期、含标签的插补结果。
+
+[第 1 问](../docs/q1/paper.md) · [第 2 问](../docs/q2/paper.md) · [合稿核对](../docs/q1_q2_review.md) · [第五问素材](../docs/q5_inputs_from_A.md)

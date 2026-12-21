@@ -9,7 +9,6 @@ Statistical Modeling of AI Model Influence:
 """
 
 import os
-import warnings
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -17,7 +16,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-warnings.filterwarnings("ignore")
+from q1_imputation import AUXILIARY, TARGETS, run_mice_imputation
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, os.pardir))
@@ -65,8 +64,12 @@ def fit_ols(X_df, y):
     n, k = X.shape
     dof = n - k
 
-    XtX_inv = np.linalg.pinv(X.T @ X)
-    beta = XtX_inv @ (X.T @ y)
+    # Avoid forming the normal equations with an uncentered calendar year.
+    if dof <= 0 or np.linalg.matrix_rank(X) < k:
+        raise ValueError("OLS requires a full-rank design and positive residual degrees of freedom")
+    inverse = np.linalg.pinv(X)
+    XtX_inv = inverse @ inverse.T
+    beta = inverse @ y
     y_hat = X @ beta
     resid = y - y_hat
 
@@ -81,22 +84,22 @@ def fit_ols(X_df, y):
     cov_ols = sigma2 * XtX_inv
     se_ols = np.sqrt(np.maximum(np.diag(cov_ols), 1e-15))
     t_ols = beta / se_ols
-    p_ols = 2.0 * (1.0 - stats.t.cdf(np.abs(t_ols), df=dof))
+    p_ols = 2.0 * stats.t.sf(np.abs(t_ols), df=dof)
 
     # HC3 Robust SE: (X'X)^-1 (X' diag(e_i^2 / (1-h_ii)^2) X) (X'X)^-1
-    h = np.sum((X @ XtX_inv) * X, axis=1)
-    h = np.clip(h, 0.0, 0.99)
-    w_hc3 = (resid ** 2) / ((1.0 - h) ** 2)
-    meat = (X.T * w_hc3) @ X
-    cov_hc3 = XtX_inv @ meat @ XtX_inv
+    h = (X * inverse.T).sum(axis=1)
+    if h.max() >= 1 - 1e-10:
+        raise ValueError("HC3 undefined for observations with unit leverage")
+    influence = inverse * (resid / (1.0 - h))
+    cov_hc3 = influence @ influence.T
     se_hc3 = np.sqrt(np.maximum(np.diag(cov_hc3), 1e-15))
     t_hc3 = beta / se_hc3
-    p_hc3 = 2.0 * (1.0 - stats.t.cdf(np.abs(t_hc3), df=dof))
+    p_hc3 = 2.0 * stats.t.sf(np.abs(t_hc3), df=dof)
 
     # F-stat, Log-Likelihood, AIC, BIC
     msr = (tss - rss) / (k - 1) if k > 1 else 0.0
     f_stat = msr / sigma2 if k > 1 else 0.0
-    f_pval = 1.0 - stats.f.cdf(f_stat, k - 1, dof) if k > 1 else 1.0
+    f_pval = stats.f.sf(f_stat, k - 1, dof) if k > 1 else 1.0
     ll = -0.5 * n * (np.log(2 * np.pi) + np.log(rss / n) + 1.0)
     aic = 2 * k - 2 * ll
     bic = k * np.log(n) - 2 * ll
@@ -138,7 +141,7 @@ def compute_vif(X_df):
         y_i = X_mat[:, i]
         X_other = np.delete(X_mat, i, axis=1)
         X_other = np.column_stack([np.ones(len(X_df)), X_other])
-        beta = np.linalg.pinv(X_other.T @ X_other) @ (X_other.T @ y_i)
+        beta = np.linalg.lstsq(X_other, y_i, rcond=None)[0]
         resid = y_i - X_other @ beta
         tss = np.sum((y_i - np.mean(y_i)) ** 2)
         r2_i = 1.0 - np.sum(resid ** 2) / (tss if tss > 0 else 1e-12)
@@ -152,14 +155,14 @@ def breusch_pagan_test(X_df, resid):
     n = len(resid)
     e2 = resid ** 2
     X = np.column_stack([np.ones(n), X_df.values.astype(float)])
-    beta = np.linalg.pinv(X.T @ X) @ (X.T @ e2)
+    beta = np.linalg.lstsq(X, e2, rcond=None)[0]
     e2_hat = X @ beta
     rss = np.sum((e2 - e2_hat) ** 2)
     tss = np.sum((e2 - np.mean(e2)) ** 2)
     r2_aux = 1.0 - rss / tss
     lm_stat = n * r2_aux
     df_bp = X_df.shape[1]
-    p_val = 1.0 - stats.chi2.cdf(lm_stat, df=df_bp)
+    p_val = stats.chi2.sf(lm_stat, df=df_bp)
     return lm_stat, df_bp, p_val
 
 
@@ -201,7 +204,6 @@ def criterion_selection(X_df, y, criterion="aic"):
     """Bidirectional greedy selection minimizing AIC or BIC."""
     selected = []
     remaining = list(X_df.columns)
-    current_score = fit_ols(pd.DataFrame(index=X_df.index), y)[criterion] if False else np.inf
     # Null model score
     n = len(y)
     rss0 = np.sum((y - np.mean(y)) ** 2)
@@ -326,11 +328,10 @@ def lasso_cv(X_df, y, n_folds=10, seed=2027):
 # ---------------------------------------------------------------------------
 # Build Design Matrix
 # ---------------------------------------------------------------------------
-def build_design_matrix(df, use_mice=False):
+def build_design_matrix(df):
     """Construct regression DataFrame with clean readable feature names."""
-    p_col = "log10_parameters_imputed_mice" if use_mice else "log10_parameters"
-    c_col = "log10_compute_imputed_mice" if use_mice else "log10_training_compute_flop"
-    y_col = "log10_citations_p1_imputed_mice" if use_mice else "log10_citations_p1"
+    # A single design for both observed records and each separate completed dataset.
+    p_col, c_col, y_col = TARGETS
 
     sub = df.dropna(subset=[p_col, c_col, y_col, "publication_year"]).copy()
     X = pd.DataFrame(index=sub.index)
@@ -355,17 +356,70 @@ def build_design_matrix(df, use_mice=False):
     return X, y, sub
 
 
+def pool_estimates(estimates):
+    """Rubin's scalar rules for each coefficient, with HC3 within each draw."""
+    grouped = estimates.groupby("feature", sort=False)
+    m = estimates["draw"].nunique()
+    if (m < 2 or estimates.duplicated(["feature", "draw"]).any()
+            or not grouped.size().eq(m).all()):
+        raise ValueError("Every coefficient needs the same set of at least two draws")
+    if not np.isfinite(estimates[["coef", "se_hc3"]].to_numpy()).all():
+        raise ValueError("Non-finite estimates in imputation draws")
+    avg = grouped["coef"].mean()
+    within = estimates["se_hc3"].pow(2).groupby(estimates["feature"], sort=False).mean()
+    between = grouped["coef"].var(ddof=1)
+    inflation = (1 + 1 / m) * between
+    total = within + inflation
+    se = np.sqrt(total)
+    # Infinite-df normal limit when the draw estimates coincide exactly.
+    df = pd.Series(np.inf, index=avg.index)
+    positive = inflation > 0
+    df.loc[positive] = (m - 1) * (total[positive] / inflation[positive]) ** 2
+    margin = stats.t.ppf(0.975, df) * se
+    return pd.DataFrame({
+        "m": m, "coef": avg, "within_var": within, "between_var": between,
+        "se_pooled": se, "df_rubin": df, "p_pooled": 2 * stats.t.sf(np.abs(avg / se), df),
+        "ci95_low": avg - margin, "ci95_high": avg + margin,
+    }).reset_index()
+
+
+def imputation_sensitivity(df, m=20, seed=2027):
+    """Include observed and unknown weight status in the imputation predictors."""
+    work = df.assign(
+        weight_open=df["is_open_weights"].eq(True).astype(float),
+        weight_unknown=df["is_open_weights"].isna().astype(float),
+    )
+    draws, _ = run_mice_imputation(
+        work, TARGETS, AUXILIARY + ["weight_open", "weight_unknown"],
+        m=m, max_iter=15, seed=seed, lower_bounds=dict.fromkeys(TARGETS, 0.0),
+    )
+    estimates = []
+    for number, draw in enumerate(draws, start=1):
+        # Fill only missing cells. The three legacy *_imputed_mice columns are unused.
+        complete = df.copy()
+        complete[TARGETS] = df[TARGETS].fillna(draw)
+        X, y, _ = build_design_matrix(complete)
+        if len(X) != len(df):
+            raise ValueError("A completed dataset still has missing regression inputs")
+        fitted = fit_ols(X, y)["coef_df"]
+        estimates.append(fitted[["feature", "coef", "se_hc3"]].assign(draw=number))
+    estimates = pd.concat(estimates, ignore_index=True)
+    return estimates, pool_estimates(estimates)
+
+
 def main():
     print("=" * 72)
     print("2027 MCM Problem C - Task 2: AI Model Influence Statistical Modeling")
     print("=" * 72)
 
     df = pd.read_csv(CLEAN_CSV)
+    if len(df) != 1102 or not df["model"].is_unique:
+        raise ValueError("Expected one row per model in the 1,102-row public table")
 
     # -----------------------------------------------------------------------
     # 2(a) Full-Sample Multiple Linear Regression (Observed Complete Cases)
     # -----------------------------------------------------------------------
-    X_full, y_full, sub_full = build_design_matrix(df, use_mice=False)
+    X_full, y_full, sub_full = build_design_matrix(df)
     res_full = fit_ols(X_full, y_full)
     res_full["coef_df"].to_csv(os.path.join(TABLE_DIR, "table2a_full_ols_results.csv"), index=False, encoding="utf-8-sig")
 
@@ -407,9 +461,9 @@ def main():
     perf_rows = []
     for m_name, cols in [
         ("Full Model (17 vars)", list(X_full.columns)),
-        ("Stepwise (p<0.05)", sel_step),
-        ("AIC Optimal", sel_aic),
-        ("BIC Optimal", sel_bic),
+        ("Stepwise (enter .05, remove .10)", sel_step),
+        ("Greedy AIC", sel_aic),
+        ("Greedy BIC", sel_bic),
         ("Lasso (lambda_min)", lasso_res["selected_min"]),
         ("Lasso (lambda_1se)", lasso_res["selected_1se"]),
     ]:
@@ -420,7 +474,7 @@ def main():
             "n_vars": len(cols),
             "R2": round(r["r2"], 4),
             "Adj_R2": round(r["adj_r2"], 4),
-            "RMSE": round(r["rmse"], 4),
+            "RMSE_in_sample": round(r["rmse"], 4),
             "AIC": round(r["aic"], 2),
             "BIC": round(r["bic"], 2),
             "Max_VIF": round(max_vif, 2),
@@ -444,6 +498,11 @@ def main():
     axes[0].set_title(f"(a) Residuals vs Fitted (BP LM={lm_bp:.2f}, p={p_bp:.3e})")
 
     (osm, osr), (slope_qq, inter_qq, r_qq) = stats.probplot(res_full["resid"], dist="norm")
+    pd.DataFrame([
+        {"n": res_full["n"], "p": X_full.shape[1], "r2": res_full["r2"], "adj_r2": res_full["adj_r2"],
+         "rmse_in_sample": res_full["rmse"], "bp_lm": lm_bp, "bp_df": df_bp, "bp_p": p_bp,
+         "qq_correlation": r_qq, "log_scale_correlation": X_full.log10_parameters.corr(X_full.log10_compute)}
+    ]).to_csv(os.path.join(TABLE_DIR, "table2b_diagnostics.csv"), index=False, encoding="utf-8-sig")
     axes[1].scatter(osm, osr, alpha=0.6, s=22, color=PALETTE["teal"])
     axes[1].plot(osm, slope_qq * osm + inter_qq, color=PALETTE["red"], linestyle="--", lw=1.6, label=f"Normal Line (r={r_qq:.3f})")
     axes[1].set_xlabel("Theoretical Quantiles")
@@ -475,8 +534,8 @@ def main():
     axes[1].axvline(np.log10(lasso_res["lam_1se"]), color=PALETTE["orange"], linestyle=":", lw=1.5)
     axes[1].set_xlabel(r"$\log_{10}(\lambda)$")
     axes[1].set_ylabel("Standardized Coefficient")
-    axes[1].set_title("(b) Lasso Regularization Path (Top 7 Highlighted)")
-    axes[1].legend(frameon=False, fontsize=8, loc="upper right")
+    axes[1].set_title("(b) Lasso Paths (7 Largest at Weakest Penalty)")
+    axes[1].legend(frameon=False, fontsize=8, loc="upper left", bbox_to_anchor=(1, 1))
     plt.tight_layout()
     plt.savefig(os.path.join(FIG_DIR, "fig7_lasso_cv_path.png"))
     plt.close()
@@ -485,18 +544,27 @@ def main():
     # 2(c) Post-2015 Subsample Stability Comparison (+ MICE Robustness)
     # -----------------------------------------------------------------------
     df_post15 = df[df["publication_year"] > 2015].copy()
-    X_p15, y_p15, _ = build_design_matrix(df_post15, use_mice=False)
+    X_p15, y_p15, _ = build_design_matrix(df_post15)
     # Drop any zero-variance columns in subsample if any
     valid_cols = [c for c in X_p15.columns if X_p15[c].std() > 0]
     res_p15 = fit_ols(X_p15[valid_cols], y_p15)
     res_p15["coef_df"].to_csv(os.path.join(TABLE_DIR, "table2c_post2015_ols_results.csv"), index=False, encoding="utf-8-sig")
 
-    # MICE imputed full sample robustness check
-    X_mice, y_mice, _ = build_design_matrix(df, use_mice=True)
-    res_mice = fit_ols(X_mice, y_mice)
+    draws, pooled = imputation_sensitivity(df)
+    # Repeat the entire sensitivity analysis to expose Monte Carlo variation.
+    checks = [pooled.assign(seed=2027)]
+    for seed in (2028, 2029):
+        _, alternative = imputation_sensitivity(df, seed=seed)
+        checks.append(alternative.assign(seed=seed))
+    pd.concat(checks, ignore_index=True).to_csv(
+        os.path.join(TABLE_DIR, "table2c_mi_seed_check.csv"), index=False, encoding="utf-8-sig"
+    )
+    draws.to_csv(os.path.join(TABLE_DIR, "table2c_mi_draws.csv"), index=False, encoding="utf-8-sig")
+    pooled.to_csv(os.path.join(TABLE_DIR, "table2c_mi_pooled.csv"), index=False, encoding="utf-8-sig")
+    pooled = pooled.set_index("feature")
 
     print(f"\n[Task 2c] Post-2015 Subsample (>2015, n={res_p15['n']}): R^2 = {res_p15['r2']:.4f}, Adj R^2 = {res_p15['adj_r2']:.4f}, RMSE = {res_p15['rmse']:.4f}")
-    print(f"[Task 2c] MICE Robustness (n={res_mice['n']}): R^2 = {res_mice['r2']:.4f}, Adj R^2 = {res_mice['adj_r2']:.4f}")
+    print(f"[Task 2c] Pooled MI sensitivity: n={len(df)}, m={draws['draw'].nunique()}")
 
     # Stability comparison table for core predictors
     core_feats = [
@@ -508,19 +576,19 @@ def main():
     for f in core_feats:
         r_f = res_full["coef_df"].loc[res_full["coef_df"]["feature"] == f].iloc[0]
         r_p = res_p15["coef_df"].loc[res_p15["coef_df"]["feature"] == f].iloc[0]
-        r_m = res_mice["coef_df"].loc[res_mice["coef_df"]["feature"] == f].iloc[0]
+        r_m = pooled.loc[f]
         stab_rows.append({
             "feature": f,
-            "full_coef": round(r_f["coef"], 4),
-            "full_p_hc3": round(r_f["p_hc3"], 4),
-            "post2015_coef": round(r_p["coef"], 4),
-            "post2015_p_hc3": round(r_p["p_hc3"], 4),
-            "mice_coef": round(r_m["coef"], 4),
-            "mice_p_hc3": round(r_m["p_hc3"], 4),
+            "full_coef": r_f["coef"],
+            "full_p_hc3": r_f["p_hc3"],
+            "post2015_coef": r_p["coef"],
+            "post2015_p_hc3": r_p["p_hc3"],
+            "mi_pooled_coef": r_m["coef"],
+            "mi_pooled_p": r_m["p_pooled"],
         })
     stab_df = pd.DataFrame(stab_rows)
     stab_df.to_csv(os.path.join(TABLE_DIR, "table2c_stability_comparison.csv"), index=False, encoding="utf-8-sig")
-    print("\n[Task 2c] Core Coefficient Stability (Full vs Post-2015 vs MICE):")
+    print("\n[Task 2c] Core Coefficient Stability (Full vs Post-2015 vs pooled MI):")
     print(stab_df.to_string(index=False))
 
     # --- Figure 8: Coefficient Stability Forest Plot (Full vs Post-2015) ---
@@ -542,11 +610,12 @@ def main():
 
     ax.axvline(0, color=PALETTE["red"], linestyle="--", lw=1.2, alpha=0.8)
     ax.set_yticks(y_pos)
-    ax.set_yticklabels(core_feats)
+    ax.set_yticklabels(["Log parameters", "Log training compute", "Release year", "Open weights",
+                        "Frontier label", "Industry only", "Industry and academia"])
     ax.invert_yaxis()
     ax.set_xlabel(r"Regression Coefficient on $\log_{10}(\mathrm{Citations} + 1)$ (with 95% HC3 CI)")
     ax.set_title("Core Coefficient Stability: Full Sample vs. Post-2015 Subsample")
-    ax.legend(frameon=False, loc="lower left")
+    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=2)
     plt.tight_layout()
     plt.savefig(os.path.join(FIG_DIR, "fig8_coefficient_stability.png"))
     plt.close()

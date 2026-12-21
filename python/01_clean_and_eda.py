@@ -8,7 +8,6 @@ and Team Data Interface Delivery (models_clean.csv, change_log.csv).
 
 import os
 import re
-import warnings
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -18,7 +17,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 
-warnings.filterwarnings("ignore")
+from q1_imputation import AUXILIARY, TARGETS, run_mice_imputation
 
 # ---------------------------------------------------------------------------
 # Paths & Global Styling (Repository-relative, run from repo root)
@@ -104,80 +103,42 @@ def fit_logistic(X, y):
     cov = np.linalg.pinv(H)
     se = np.sqrt(np.maximum(np.diag(cov), 1e-12))
     z_stat = beta / se
-    p_val = 2.0 * (1.0 - stats.norm.cdf(np.abs(z_stat)))
+    p_val = 2.0 * stats.norm.sf(np.abs(z_stat))
     return beta, se, z_stat, p_val
 
 
-# ---------------------------------------------------------------------------
-# Helper: MICE (Multiple Imputation by Chained Equations) on log10 scale
-# ---------------------------------------------------------------------------
-def run_mice_imputation(df, target_cols, aux_cols, m=5, max_iter=15, seed=42, lower_bounds=None):
-    """
-    Bayesian Ridge-like stochastic chained equations imputation on log10 scale.
-    - Predictors: other target_cols + one-hot encoded aux_cols (remaining aux NaNs filled with median).
-    - Posterior draw: Inverse-Chi-Square for residual variance + Multivariate Normal for beta + Gaussian noise.
-    - Physical lower bounds (if provided) are applied per draw to prevent non-physical values (e.g. parameters < 1).
-    - Pooling: Rubin point estimate (arithmetic mean across m=5 imputed datasets).
-    Note: For rolling time-series backtesting, refit this function inside each fold using only <= cutoff_year data
-          to avoid future information leakage.
-    """
-    rng = np.random.default_rng(seed)
-    lower_bounds = lower_bounds or {}
-    work = df[target_cols + aux_cols].copy()
-    # pandas 3 infers a dedicated string dtype for text columns read from CSV.
-    categorical_cols = [
-        c for c in aux_cols
-        if pd.api.types.is_string_dtype(work[c].dtype)
-        or isinstance(work[c].dtype, pd.CategoricalDtype)
-    ]
-    work_enc = pd.get_dummies(work, columns=categorical_cols, drop_first=True, dtype=float)
-    # Fill any remaining missing aux with median
-    for c in work_enc.columns:
-        if c not in target_cols and work_enc[c].isna().any():
-            work_enc[c] = work_enc[c].fillna(work_enc[c].median())
+def audit_fields(raw):
+    """Check dates, openness coding and the valid ranges used in this fixed release."""
+    date = pd.to_datetime(raw["publication_date"], format="%Y-%m-%d", errors="raise")
+    valid = date.between("1950-07-02", "2026-11-10") & date.dt.year.eq(raw["publication_year"])
+    if not valid.all():
+        raise ValueError(f"Inconsistent publication date for {raw.loc[~valid, 'model'].tolist()}")
+    if raw.shape != (1102, 62) or not raw["model"].is_unique or raw["model"].isna().any():
+        raise ValueError("Expected the original 1,102 unique models and 62 input fields")
+    for col in ("parameters", "training_compute_flop", "training_compute_cost_2023_usd"):
+        observed = raw[col].dropna()
+        if not (np.isfinite(observed) & (observed > 0)).all():
+            raise ValueError(f"Invalid observed {col}")
+    if (raw["citations"].dropna() < 0).any():
+        raise ValueError("Negative citation count")
+    weights = raw["open_model_weights"]
+    expected = weights.map({"Yes": True, "No": False}).astype("boolean")
+    if not weights.dropna().isin(["Yes", "No"]).all() or not expected.equals(raw["is_open_weights"].astype("boolean")):
+        raise ValueError("Weight-access flags disagree")
 
-    all_cols = list(work_enc.columns)
-    obs_masks = {c: work_enc[c].notna().values for c in target_cols}
-    imputed_runs = []
 
-    for imp_idx in range(m):
-        mat = work_enc.copy()
-        # Initial random draw from observed values
-        for c in target_cols:
-            obs_vals = mat.loc[obs_masks[c], c].values
-            n_miss = (~obs_masks[c]).sum()
-            mat.loc[~obs_masks[c], c] = rng.choice(obs_vals, size=n_miss, replace=True)
-
-        for _ in range(max_iter):
-            for c in target_cols:
-                pred_cols = [col for col in all_cols if col != c]
-                mask = obs_masks[c]
-                X_obs = np.column_stack([np.ones(mask.sum()), mat.loc[mask, pred_cols].values.astype(float)])
-                y_obs = mat.loc[mask, c].values.astype(float)
-                X_miss = np.column_stack([np.ones((~mask).sum()), mat.loc[~mask, pred_cols].values.astype(float)])
-
-                # Ridge-stabilized OLS
-                XtX = X_obs.T @ X_obs + np.eye(X_obs.shape[1]) * 1e-3
-                XtX[0, 0] -= 1e-3
-                beta = np.linalg.solve(XtX, X_obs.T @ y_obs)
-                resid = y_obs - X_obs @ beta
-                dof = max(len(y_obs) - X_obs.shape[1], 1)
-                sigma2 = np.sum(resid ** 2) / dof
-                # Draw posterior sigma2 and beta using deterministic Cholesky (avoids SVD sign ambiguity across BLAS/NumPy)
-                sigma2_draw = sigma2 * dof / rng.chisquare(dof)
-                cov_beta = sigma2_draw * np.linalg.inv(XtX)
-                cov_beta = 0.5 * (cov_beta + cov_beta.T) + np.eye(cov_beta.shape[0]) * 1e-12
-                L = np.linalg.cholesky(cov_beta)
-                beta_draw = beta + L @ rng.standard_normal(len(beta))
-                y_pred = X_miss @ beta_draw + rng.normal(0, np.sqrt(sigma2_draw), size=X_miss.shape[0])
-                if c in lower_bounds:
-                    y_pred = np.maximum(y_pred, lower_bounds[c])
-                mat.loc[~mask, c] = y_pred
-
-        imputed_runs.append(mat[target_cols].copy())
-
-    pooled_mean = sum(imputed_runs) / m
-    return imputed_runs, pooled_mean
+def missing_by_group(raw, df):
+    """Use every raw field as the denominator within each group, including unknown groups."""
+    groups = []
+    for dimension in ("publication_year", "era_bin", "org_category", "is_open_weights"):
+        for label, records in raw.groupby(df[dimension], dropna=False):
+            missing = records.isna().sum()
+            groups.append(pd.DataFrame({
+                "dimension": dimension, "group": "Unknown" if pd.isna(label) else str(label),
+                "field": missing.index, "group_n": len(records), "missing": missing.values,
+                "missing_pct": (100 * missing / len(records)).round(4).values,
+            }))
+    return pd.concat(groups, ignore_index=True)
 
 
 # ---------------------------------------------------------------------------
@@ -189,6 +150,7 @@ def main():
     print("=" * 72)
 
     df_raw = pd.read_csv(RAW_CSV)
+    audit_fields(df_raw)
     n_rows, n_cols = df_raw.shape
     print(f"Loaded raw dataset: {n_rows} rows x {n_cols} columns")
 
@@ -374,6 +336,9 @@ def main():
         bins=[1949, 1999, 2011, 2017, 2021, 2027],
         labels=["1950-1999", "2000-2011", "2012-2017", "2018-2021", "2022-2026"],
     ).astype(str)
+    missing_by_group(df_raw, df).to_csv(
+        os.path.join(TABLE_DIR, "table1a_missing_by_group.csv"), index=False, encoding="utf-8-sig"
+    )
     top_domains = df["primary_domain"].value_counts().head(8).index.tolist()
     df["domain_grouped"] = df["primary_domain"].where(df["primary_domain"].isin(top_domains), "Other")
 
@@ -388,21 +353,14 @@ def main():
         med_g = df[log_c].median()
         df[out_c] = df[log_c].fillna(med_ed).fillna(med_e).fillna(med_g)
 
-    # Scheme C: MICE Multiple Imputation (m=5) on log10 scale with physical lower bounds
-    target_mice = ["log10_parameters", "log10_training_compute_flop", "log10_citations_p1"]
-    aux_mice = ["publication_year", "domain_grouped", "org_category", "is_frontier_model", "has_industry", "has_academia", "log10_training_dataset_size"]
-    mice_lower_bounds = {
-        "log10_parameters": 0.0,              # >= 1 parameter
-        "log10_training_compute_flop": 0.0,   # >= 1 FLOP
-        "log10_citations_p1": 0.0,            # >= 0 citations
-    }
-    mice_runs, mice_pooled = run_mice_imputation(
-        df, target_mice, aux_mice, m=5, max_iter=15, seed=2027, lower_bounds=mice_lower_bounds
+    # Scheme C: Cellwise MICE averages (m=5) on log10 scale with physical lower bounds
+    _, mean_draw = run_mice_imputation(
+        df, TARGETS, AUXILIARY, m=5, max_iter=15, seed=2027, lower_bounds=dict.fromkeys(TARGETS, 0.0)
     )
-
-    df["log10_parameters_imputed_mice"] = mice_pooled["log10_parameters"].values
-    df["log10_compute_imputed_mice"] = mice_pooled["log10_training_compute_flop"].values
-    df["log10_citations_p1_imputed_mice"] = mice_pooled["log10_citations_p1"].values
+    # Preserve the published 74-column interface. Q2 does not regress these averages.
+    df["log10_parameters_imputed_mice"] = mean_draw["log10_parameters"]
+    df["log10_compute_imputed_mice"] = mean_draw["log10_training_compute_flop"]
+    df["log10_citations_p1_imputed_mice"] = mean_draw["log10_citations_p1"]
 
     df["parameters_source_flag"] = np.where(df["parameters"].notna(), "observed", "imputed_mice")
     df["compute_source_flag"] = np.where(df["training_compute_flop"].notna(), "observed", "imputed_mice")
@@ -426,7 +384,7 @@ def main():
     schemes = [
         ("A: Available Case (Observed)", "log10_parameters", "log10_training_compute_flop", "log10_citations_p1"),
         ("B: Stratified Median (Era x Domain)", "log10_parameters_imp_strat", "log10_compute_imp_strat", "log10_citations_p1_imp_strat"),
-        ("C: MICE Multiple Imputation (m=5)", "log10_parameters_imputed_mice", "log10_compute_imputed_mice", "log10_citations_p1_imputed_mice"),
+        ("C: Cellwise MICE averages (m=5)", "log10_parameters_imputed_mice", "log10_compute_imputed_mice", "log10_citations_p1_imputed_mice"),
         ("D: Scaling-Law Auxiliary", "log10_parameters_imp_scaling", "log10_compute_imp_scaling", "log10_citations_p1"),
     ]
     for name, p_col, c_col, cit_col in schemes:
@@ -512,8 +470,8 @@ def main():
     axes[0].set_ylim(0, 100)
     axes[0].legend(frameon=False)
 
-    df["ow_label"] = df["is_open_weights"].map({True: "Open Weights", False: "Closed Weights"}).fillna("Unknown")
-    ow_order = ["Open Weights", "Closed Weights", "Unknown"]
+    df["ow_label"] = df["is_open_weights"].map({True: "Open weights", False: "Non-open weights"}).fillna("Unknown")
+    ow_order = ["Open weights", "Non-open weights", "Unknown"]
     miss_by_ow = df.groupby("ow_label")[core_cols].apply(lambda g: g.isna().mean() * 100).reindex(ow_order)
     x2 = np.arange(len(ow_order))
     for i, (c, lbl, clr) in enumerate(zip(core_cols, labels_core, colors_core)):
@@ -521,7 +479,7 @@ def main():
     axes[1].set_xticks(x2)
     axes[1].set_xticklabels(ow_order)
     axes[1].set_ylabel("Missing Rate (%)")
-    axes[1].set_title("(b) Missing Rate by Openness Status (Non-Random MAR/MNAR)")
+    axes[1].set_title("(b) Missing Rate by Weight Access")
     axes[1].set_ylim(0, 100)
     axes[1].legend(frameon=False)
     plt.tight_layout()
@@ -550,7 +508,7 @@ def main():
     sl, ic, r_val, _, _ = stats.linregress(c2010["publication_year"], c2010["log10_training_compute_flop"])
     x_line = np.linspace(2010, 2026, 100)
     axes[1].plot(x_line, ic + sl * x_line, color=PALETTE["navy"], lw=2.2, linestyle="--",
-                 label=f"Post-2010 Fit: +{sl:.2f} OOM/yr (~{10**sl:.1f}x/yr)")
+                 label=f"2010 onward: +{sl:.2f} log units/yr (~{10**sl:.1f}x/yr)")
     # Annotate top model
     top_c = sub_c.loc[sub_c["log10_training_compute_flop"].idxmax()]
     axes[1].annotate(f"{top_c['model']}\n(10^{top_c['log10_training_compute_flop']:.1f} FLOP)",
@@ -560,9 +518,12 @@ def main():
                      fontsize=8.5, fontweight="bold", color=PALETTE["navy"])
     axes[1].set_xlabel("Publication Year")
     axes[1].set_ylabel(r"$\log_{10}(\mathrm{Training\ Compute\ [FLOP]})$")
-    axes[1].set_title("(b) Exponential Growth of Training Compute (1990–2026)")
+    axes[1].set_title("(b) Training Compute by Release Year (1990–2026)")
     axes[1].legend(frameon=False, loc="lower right", fontsize=8.5)
-    plt.tight_layout()
+    for ax in axes:
+        ax.axvspan(2025.5, 2026.5, color=PALETTE["gray"], alpha=0.12, zorder=0)
+    fig.text(0.5, 0.01, "Shaded year: releases through 10 November 2026 only.", ha="center", fontsize=9)
+    plt.tight_layout(rect=[0, 0.055, 1, 1])
     plt.savefig(os.path.join(FIG_DIR, "fig2_time_trends.png"))
     plt.close()
 
@@ -585,9 +546,9 @@ def main():
             axes[1].bar(era_order, org_era[oc], bottom=bottom, label=oc, color=clr, alpha=0.9)
             bottom += org_era[oc].values
     axes[1].set_ylabel("Share of Models (%)")
-    axes[1].set_xticklabels(era_order, rotation=15)
+    axes[1].tick_params(axis="x", labelrotation=15)
     axes[1].set_title("(b) Shift in Organization Type Share Across Eras")
-    axes[1].legend(frameon=False, fontsize=8.5, loc="upper left", bbox_to_anchor=(0, 1.0))
+    axes[1].legend(frameon=False, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2)
     plt.tight_layout()
     plt.savefig(os.path.join(FIG_DIR, "fig3_domain_org_distribution.png"))
     plt.close()
@@ -610,19 +571,20 @@ def main():
     plt.savefig(os.path.join(FIG_DIR, "fig4_params_vs_compute_loglog.png"))
     plt.close()
 
-    # --- Figure 5: Open vs Closed Weights Multi-Dimensional Comparison ---
+    # --- Figure 5: Open vs Non-open weights Multi-Dimensional Comparison ---
     fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.6))
     sub_oc = df[df["is_open_weights"].isin([True, False])].copy()
-    sub_oc["Status"] = sub_oc["is_open_weights"].map({True: "Open Weights", False: "Closed Weights"})
+    sub_oc["Status"] = sub_oc["is_open_weights"].map({True: "Open weights", False: "Non-open weights"})
     metrics = [
         ("log10_parameters", r"$\log_{10}(\mathrm{Parameters})$", "(a) Parameter Scale"),
         ("log10_training_compute_flop", r"$\log_{10}(\mathrm{Compute\ [FLOP]})$", "(b) Training Compute"),
         ("log10_citations_p1", r"$\log_{10}(\mathrm{Citations} + 1)$", "(c) Citation Impact"),
     ]
+    comparisons = []
     for ax, (col, ylabel, title) in zip(axes, metrics):
-        data_open = sub_oc.loc[sub_oc["Status"] == "Open Weights", col].dropna()
-        data_closed = sub_oc.loc[sub_oc["Status"] == "Closed Weights", col].dropna()
-        bp = ax.boxplot([data_open, data_closed], tick_labels=["Open\nWeights", "Closed\nWeights"],
+        data_open = sub_oc.loc[sub_oc["Status"] == "Open weights", col].dropna()
+        data_closed = sub_oc.loc[sub_oc["Status"] == "Non-open weights", col].dropna()
+        bp = ax.boxplot([data_open, data_closed], tick_labels=[f"Open weights\n(n={len(data_open)})", f"Non-open weights\n(n={len(data_closed)})"],
                         patch_artist=True, widths=0.5, showfliers=True,
                         flierprops=dict(marker="o", markersize=3, alpha=0.35))
         bp["boxes"][0].set_facecolor(PALETTE["teal"])
@@ -633,9 +595,20 @@ def main():
             med.set_color("black")
             med.set_linewidth(1.8)
         _, p_mw = stats.mannwhitneyu(data_open, data_closed, alternative="two-sided")
+        raw_field = {"log10_parameters": "parameters", "log10_training_compute_flop": "training_compute_flop",
+                     "log10_citations_p1": "citations"}[col]
+        comparisons.append({
+            "field": raw_field, "n_open": len(data_open), "n_nonopen": len(data_closed),
+            "median_open": df.loc[data_open.index, raw_field].median(),
+            "median_nonopen": df.loc[data_closed.index, raw_field].median(),
+            "p_mann_whitney_two_sided": p_mw,
+        })
         p_txt = "p < 0.001" if p_mw < 0.001 else f"p = {p_mw:.3f}"
         ax.set_ylabel(ylabel)
         ax.set_title(f"{title}\n(Mann-Whitney {p_txt})")
+    pd.DataFrame(comparisons).to_csv(
+        os.path.join(TABLE_DIR, "table1c_weight_comparisons.csv"), index=False, encoding="utf-8-sig"
+    )
     plt.tight_layout()
     plt.savefig(os.path.join(FIG_DIR, "fig5_open_vs_closed_comparison.png"))
     plt.close()
@@ -660,11 +633,9 @@ def main():
     ]
     models_clean = df[list(df_raw.columns) + clean_additions].copy()
     clean_csv_path = os.path.join(DATA_DIR, "models_clean.csv")
-    models_clean.to_csv(clean_csv_path, index=False, encoding="utf-8")
 
     change_log_df = pd.DataFrame(change_log)
     change_log_path = os.path.join(DATA_DIR, "change_log.csv")
-    change_log_df.to_csv(change_log_path, index=False, encoding="utf-8")
 
     # =======================================================================
     # 5. Built-in Interface Assertions (Verification)
@@ -679,12 +650,15 @@ def main():
     assert models_clean["parameters"].notna().sum() == 734, "Parameters non-null != 734"
     assert models_clean["is_frontier_model"].sum() == 124, "Frontier models != 124"
 
+    # Retain the exact byte format of the pinned data snapshot on every platform.
+    models_clean.to_csv(clean_csv_path, index=False, encoding="utf-8", lineterminator="\r\n")
+    change_log_df.to_csv(change_log_path, index=False, encoding="utf-8", lineterminator="\r\n")
     print("\n" + "=" * 72)
     print("ALL INTERFACE ASSERTIONS PASSED!")
     print(f"Saved: {clean_csv_path}")
     print(f"Saved: {change_log_path} ({len(change_log_df)} entries)")
     print(f"Saved: 5 figures in {FIG_DIR}")
-    print(f"Saved: 6 tables in {TABLE_DIR}")
+    print(f"Saved: 9 tables in {TABLE_DIR}")
     print("=" * 72)
 
 
