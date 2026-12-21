@@ -17,7 +17,16 @@ python -m venv .venv
 
 最后一行是固定版本的验收测试，成功会显示 Q3(a) checks passed。英文论文草稿见 [paper.md](paper.md)。
 
-默认把结果写入本机的 `outputs/q3a/`。重复运行会更新同名结果，想保留旧版可传 `--out outputs/q3a_v2`。如果只有 A 的主表文件，可在命令末尾加 `--data data/local/models_clean.csv`。另传 `--raw "原题包CSV的完整路径"` 可逐列校验。新版本更改字段、正例数量或缺失结构时要重新审查，不能照搬以下验收数字。
+默认把结果写入本机的 `outputs/q3a/`，验收脚本也默认检查该目录。重复运行会更新同名结果。如果想保留旧版，运行预测及验收时指定同一个自定义目录，例如：
+
+```powershell
+.\.venv\Scripts\python.exe python/q3/frontier.py --out outputs/q3a_v2
+.\.venv\Scripts\python.exe python/q3/check_q3a.py --out outputs/q3a_v2
+```
+
+验收脚本也兼容位置参数 `python/q3/check_q3a.py outputs/q3a_v2`，两种路径参数只能选一种。验收会显示实际检查目录，目录无效、结果文件缺失或参数无效时退出并报错。
+
+如果只有 A 的主表文件，可在预测脚本命令末尾加 `--data data/local/models_clean.csv`。另传 `--raw "原题包CSV的完整路径"` 可逐列校验。新版本更改字段、正例数量或缺失结构时要重新审查，不能照搬以下验收数字。
 
 | 文件 | 建议的检查方法 |
 | --- | --- |
