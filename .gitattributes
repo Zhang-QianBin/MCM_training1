@@ -7,6 +7,9 @@
 *.ipynb text eol=lf
 *.md text eol=lf
 *.csv text eol=lf
+# Keep the published Task A snapshots byte-for-byte stable for hash checks.
+data/models_clean.csv -text !eol
+data/change_log.csv -text !eol
 
 # MATLAB、Simulink 和常用附件不做换行转换或文本合并
 *.mlx binary
