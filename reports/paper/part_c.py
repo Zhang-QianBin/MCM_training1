@@ -77,12 +77,12 @@ pages = [
     ],
     [
         ('h', 'Scaling relationships and robustness'),
-        ('p', 'Estimated token counts range from 0.300 to 15.638 trillion (median 1.406 trillion), with T*/P ranging from 1.34 to 285.71. On log scales, set p = log<sub>10</sub>P, c = log<sub>10</sub>C and t = log<sub>10</sub>T*. Pearson correlations are r(p,c) = 0.691, r(p,t) = −0.004 and r(c,t) = 0.721. The least-squares slope of c on p is 0.996 (R<super>2</super> = 0.477). Since the relation below holds algebraically, the fitted slope of t on p equals 0.996 − 1 = −0.004.'),
-        ('eq', 't = c − p − log<sub>10</sub>6'),
+        ('p', 'Estimated token counts range from 0.300 to 15.638 trillion (median 1.406 trillion), with T*/P ranging from 1.34 to 285.71. On log scales, set u = log<sub>10</sub>P, v = log<sub>10</sub>C and w = log<sub>10</sub>T*. Pearson correlations are r(u,v) = 0.691, r(u,w) = −0.004 and r(v,w) = 0.721. The least-squares slope of v on u is 0.996 (R<super>2</super> = 0.477). Since the relation below holds algebraically, the fitted slope of w on u equals 0.996 − 1 = −0.004.'),
+        ('eq', 'w = v − u − log<sub>10</sub>6'),
         ('fig', 'q4b_scaling.png', 190, 'Figure 16. Parameter count, training compute and estimated tokens for the nine selected dense models. Point numbers follow the row order of Table 14.'),
         ('p', 'Gopher and Chinchilla have comparable compute budgets, yet Chinchilla uses one-quarter as many parameters and approximately 3.65 times as many estimated tokens. This illustrates the allocation trade-off under fixed compute.'),
         ('table', [.20,.10,.14,.14,.14,.14,.14], [
-            ['Family omitted','N','r(p,c)','r(p,t)','r(c,t)','Slope c/p','Slope t/p'],
+            ['Family omitted','N','r(u,v)','r(u,w)','r(v,w)','v on u','w on u'],
             ['Chinchilla','8','0.688','−0.004','0.723','0.996','−0.004'],
             ['Falcon','8','0.681','−0.054','0.694','0.945','−0.055'],
             ['GPT-3','8','0.754','0.081','0.715','1.076','0.076'],

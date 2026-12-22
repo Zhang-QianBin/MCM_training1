@@ -26,12 +26,12 @@ titles=[
  'References',
  'Report on use of AI']
 summary=[
- ('lead','Can universities use model size and weight access to anticipate research impact and computing needs? We study 1,102 notable AI models released from 1950 through November 2026. Training compute grew rapidly, though the growth rate varies with reporting coverage. Claims about the efficiency of open models depend heavily on which releases can be compared.'),
- ('p','<b>Disclosure shapes the comparison.</b> Just 481 models have records for both parameter count and training compute. Open-weight models have substantially lower adjusted odds of missing compute. Our primary analyses use recorded values. A chained-equation sensitivity check changes the estimated growth rate of training compute since 2010 from 0.626 to 0.535 orders of magnitude per year.'),
- ('p','<b>Open weights are associated with more citations.</b> In a regression on 316 models, the adjusted geometric mean of citations plus one is 3.11 times as high for open as for non-open weights. The ratio rises to 4.04 for releases after 2015. Citation exposure, the selection of notable models and incomplete reporting limit causal interpretation.'),
- ('p','<b>Size predicts the frontier label.</b> Two clusters largely separate models by overall scale. A class-weighted logistic model detects 41 of 44 frontier cases among 401 releases and produces 32 false alarms. Compute and year alone rank cases well, making the label unsuitable as a stand-alone test of capability.'),
- ('p','<b>The data show no consistent compute saving for open weights.</b> At 100 billion parameters the adjusted open-to-non-open compute ratio is 0.69 (95% CI 0.37–1.28). Excluding releases known to activate only a subset of parameters raises the ratio to 1.30. In nine documented dense Transformers, the estimated median training volume is 1.41 trillion tokens. Its relationship with compute is partly built into the formula.'),
- ('p','<b>Plan around uncertainty.</b> Rolling forecasts favor a random walk with drift for parameters and a segmented trend for compute. The projected 2030 medians are 1.685 trillion parameters and 2.54 × 10<super>27</super> FLOP. The nominal 95% compute band spans 1.77 × 10<super>24</super> to 3.64 × 10<super>30</super> FLOP. We recommend a university pilot that tracks reporting coverage, reviews actual GPU use quarterly and shares compute across institutions.'),
+ ('lead','Can universities use model size and weight access to guide research funding? We examine 1,102 notable AI models released from 1950 through November 2026. The catalog shows rapid growth in training compute. Its estimates of scholarly influence and technical efficiency depend on which models disclose their scale and how they entered the catalog.'),
+ ('p','<b>Reporting varies by year and access.</b> Only 481 models report both parameter count and training compute. Since 2010, the fitted trend for reported compute is 0.626 orders of magnitude per year. Chained-equation imputation gives 0.535 without weight status and 0.548 with it. All 103 models released in 2026 lack citation counts.'),
+ ('p','<b>Open weights are associated with higher citation counts.</b> Among 316 models, the adjusted geometric mean of citations plus one is 3.11 times as high for open as for non-open weights. Excluding releases selected partly or solely for high citations reduces that ratio to 1.91. The frontier ratio falls from 3.09 to 0.90. Neither comparison identifies a causal effect.'),
+ ('p','<b>Frontier status is relative to release year.</b> Frontier models have higher median compute in all 26 years with both groups represented, yet their pooled median is lower because they tend to be older. In fivefold testing on 401 models at a 0.50 threshold, compute and year identify all 44 frontier cases with 30 false alarms. The eight-variable model identifies 41 with 32 false alarms. We recommend the first for prioritizing reviews and the second for interpreting associations.'),
+ ('p','<b>We find no consistent compute saving for open weights.</b> Two clusters primarily reflect relative scale. At 100 billion parameters the adjusted open/non-open compute ratio is 0.69 (95% CI 0.37–1.28). Removing known partially activated models raises it to 1.30. Nine documented dense Transformers have a median estimated training volume of 1.41 trillion tokens.'),
+ ('p','<b>Budget for a range of outcomes.</b> Our selected models project 2030 medians of 1.685 trillion parameters and 2.54 × 10<super>27</super> FLOP. A competing compute model with nearly the same historical error projects 3.75 × 10<super>26</super> FLOP. We propose using global forecasts for stress tests and basing purchases on local project counts, GPU-hours and costs.'),
  ('note','<b>Keywords</b>   Missing data  ·  Citation impact  ·  Open weights  ·  Frontier models  ·  Forecasting')]
 overview=[
  ('p','The supplied Epoch AI snapshot [R1] includes releases selected for performance gains, adoption, citations, historical significance, cost or editorial judgment. Each row is a model. A single publication or model family may generate several rows. We describe this selected population and use related-release groups when testing frontier classification.'),
@@ -41,17 +41,18 @@ overview=[
  ('p','<b>Access and capability.</b> We use weight availability as the main access indicator. Non-open weights include several access arrangements. We keep unknown access distinct, test a narrower weights-and-code definition and treat the frontier flag as a label supplied by the catalog.'),
  ('p','<b>Comparison and time.</b> We interpret adjusted differences as associations within measured groups. Forecasts assume that patterns in past recorded medians remain informative. We fit through 2025 and use partial 2026 as a separate check. Every prediction interval is conditional on continued reporting of comparable models.')]
 disclosure=[
- ('lead','We used OpenAI ChatGPT and Codex, including GPT-6.2 Sol subagents, during this training exercise. Assistance covered translation, statistical reasoning, programming, review and substantial drafting of the English solution.'),
- ('h','Problem interpretation and division of work'),
- ('p','The initial request asked for a translation of the supplied problem followed by an analysis. AI assistance translated the requirements, organized the five questions into three work assignments and outlined deliverables. The source of the data requirements and page limits was the original problem statement [R1].'),
- ('h','Model development and code'),
- ('p','A follow-up request asked for the mathematical reasoning behind Question 4(a) before a Python implementation. AI assistance developed and revised annual time series, candidate models, rolling evaluation, empirical bands and sensitivity analyses. Further work included the dense-model evidence table, token calculations, affiliation statistics, plots and a draft policy memorandum.'),
- ('h','Review of team contributions'),
- ('p','The review request covered the existing contributions for Questions 1–3. AI assistance compared code, tabulated results and text, proposed and implemented corrections, and ran numerical and file checks. Examples include distinguishing descriptive imputation averages from pooled inference, clarifying the scope of regression estimates and correcting the input path used by a classifier check.'),
- ('h','Writing and production'),
- ('p','A final request asked for a complete solution within 25 pages, with AI use reported separately. AI assistance drafted and edited English prose across all sections, condensed results, organized the references, generated the document layout and checked the correspondence between charts, tables and text. The descriptions of requests here are paraphrases.'),
- ('h','Scope of verification'),
- ('p','The reported checks compare results with the supplied snapshot, calculations and cited sources. Such checks cannot establish undisclosed training costs or verify proprietary training logs. Estimates from the dense-model approximation may share inputs with reported token counts. This disclosure covers the assistance documented in the shared project session. It does not attest to tools used independently by other contributors.')]
+ ('head','1. AI Tools Used'),
+ ('p','Our team used two AI tools during this mathematical modeling exercise.'),
+ ('p','•  <b>OpenAI Codex</b> (GPT-6.3 Astra and GPT-6.2 Sol)<br/>•  <b>Google Antigravity</b> (Gemini 4 Neon)'),
+ ('head','2. How We Used AI'),
+ ('h','Problem Interpretation and Analysis'),
+ ('p','AI tools helped translate the English problem statement, interpret the requirements, organize the analysis and develop modeling approaches.'),
+ ('h','Model Development and Programming'),
+ ('p','We used AI to help derive mathematical models and write, debug and optimize Python code for data processing, statistical analysis, model fitting and visualization.'),
+ ('h','Analysis and Testing'),
+ ('p','AI tools helped check calculations, evaluate model performance, run sensitivity and robustness tests, and identify the conditions and limitations of each model.'),
+ ('h','Writing and Editing'),
+ ('p','AI tools contributed to drafting the paper, translating it into English, refining the language, organizing the argument and checking equations, figures and tables.')]
 sources=[
  'Problem and data',
  (1,'<i>2027 MCM Training Model 2, Problem C. Expansion of Scale, Influence, and Technological Evolution of Global AI Models.</i> Supplied materials include the Epoch AI Notable Machine Learning Models extract, <i>notable_ai_models(1950-2026).csv</i>, and <i>Data_Dictionary.xlsx</i>. The last recorded release is November 10, 2026.',None),

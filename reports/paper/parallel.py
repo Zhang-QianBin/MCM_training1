@@ -7,7 +7,7 @@ from pypdf.generic import Fit
 from reportlab.pdfgen.canvas import Canvas
 from sections import sections
 titles=['摘要','目录']+[next((z for pg,e,z in sections if pg==num),'备忘录（续）') for num in range(3,27)]
-titles[9]='5.4 引用局限与第 6 节前沿模型'
+titles[9]='5.4 样本选择与第 6 节前沿模型'
 def parallel(folder,base):
     paths=[folder/(base+'.pdf'),folder/(base+'_ZH.pdf')]
     readers=[PdfReader(f) for f in paths]

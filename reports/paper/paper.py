@@ -1,4 +1,4 @@
-﻿"""Build the solution PDF from editable text modules, local audit CSVs and final plots."""
+"""Build the solution PDF from editable text modules, local audit CSVs and final plots."""
 from pathlib import Path
 import csv, os, re, sys, html
 from functools import lru_cache
@@ -150,7 +150,6 @@ def display(v):
     s=v
     if s=="Indicator":s="Field"
     if s=="OR open":s="Open OR"
-    if s=="OR industry-only":s="Industry OR"
     if s=="年份中位数（缺失/观测）":s="中位年份（缺失/观测）"
     for a,b in [
         ('Section 3(a)','Section 6.1'),('第 3(a) 节','第 6.1 节'),
@@ -163,8 +162,7 @@ def display(v):
         ('the supplied catalog [R1] with a recorded value','the catalog [R1] with a recorded value'),
         ('[R1, R9]', '[R1] [R9]'),('[R2]', '[R2], pp. 76–77'),
         ('[R2], pp. 76–77].','[R2], pp. 76–77.'),
-        ('B5','Figure 13'),('The descriptions of requests here are paraphrases.', 'AI also helped restore the more detailed classification, clustering and matched comparisons, and adapt the report to the ShuWei Cup format. The descriptions of requests here are paraphrases.'),('AI 还协助翻译并排版了这份中文对照稿。','AI 还协助恢复第三问的分类、聚类及匹配比较细节，并按数维杯要求排版和翻译本对照稿。'),
-        ('Problem interpretation and division of work','Problem Interpretation and Division of Work'),('Model development and code','Model Development and Code'),('Review of team contributions','Review of Team Contributions'),('Writing and production','Writing and Production'),('Scope of verification','Scope of Verification'),
+        ('B5','Figure 13'),
         ('<b>Keywords</b>','<b><i>Keywords</i></b>'),
         ('·','  /  '),
     ]:s=s.replace(a,b)
@@ -176,6 +174,80 @@ def display(v):
     s=re.sub(r'; ([a-z])',lambda m:'. '+m[1].upper(),s)
     return s.replace('；','。')
 def txt(s):return s[1] if ZH else s[0]
+def missingness_matrix(y,k,paint):
+    """Figure 1 is a vector heatmap. Paired fields have identical missing indicators."""
+    eras=['1950-1999','2000-2011','2012-2017','2018-2021','2022-2026']
+    groups=['era_bin','org_category','is_open_weights']
+    fields=[
+        ('Hardware use (HFU)','hardware_utilization_hfu'),
+        ('Cloud cost','training_compute_cost_cloud_usd'),
+        ('Upfront compute cost','training_compute_cost_upfront_usd'),
+        ('Hardware use (MFU)','hardware_utilization_mfu'),
+        ('Fine-tuning FLOP','finetune_compute_flop'),
+        ('Batch size','batch_size'),
+        ('Base model','base_model'),
+        ('Training cost, 2023 USD','training_compute_cost_2023_usd'),
+        ('Training power','training_power_draw_w'),
+        ('Active parameters','active_parameters'),
+        ('Training hours','training_time_hours'),
+        ('Hardware count','hardware_quantity'),
+        ('Numerical format','numerical_format'),
+        ('Epochs','epochs'),
+        ('Inference code access','inference_code_accessibility'),
+        ('Hardware purchase cost','hardware_acquisition_cost_usd'),
+        ('Training hardware','training_hardware'),
+        ('Implied tokens + log','implied_training_tokens','log10_implied_training_tokens'),
+        ('Training FLOP + log','training_compute_flop','log10_training_compute_flop'),
+        ('Citations','citations'),
+        ('Training dataset','training_dataset'),
+        ('Dataset size + log','training_dataset_size','log10_training_dataset_size'),
+        ('Training code access','training_code_accessibility'),
+        ('Parameters + log','parameters','log10_parameters'),
+        ('Open weights / flag','open_model_weights','is_open_weights'),
+        ('Model access','model_accessibility'),
+        ('Estimate confidence','confidence'),
+        ('Reference title','reference_title'),
+        ('Institution type','organization_type'),
+        ('Countries / primary','countries','primary_country'),
+        ('Institution / primary','organization','primary_organization'),
+        ('Tasks','tasks'),('Link','link'),('Domains / primary','domains','primary_domain')]
+    dy=12.30+1.1*(k-1)
+    bottom=y-32-dy*len(fields)
+    if not paint:return bottom
+    with (ROOT/'data'/'table1a_missingness_atlas.csv').open(encoding='utf-8-sig') as f:
+        rows={r['field']:r for r in csv.DictReader(f)}
+    assert {key for _,*group in fields for key in group}=={x for x,r in rows.items() if int(r['missing_count'])}
+    cols=[135,32,37]+[37]*5+[30,31,30]
+    assert abs(sum(cols)-W)<.2
+    starts=[X+sum(cols[:i]) for i in range(len(cols))]
+    def cell(i,z,s,bold=False,tone=ink):
+        size=12
+        font='BodyB' if bold else 'Body'
+        assert fm.stringWidth(s,font,size)<cols[i]-1,(i,s)
+        label(starts[i]+(2 if not i else cols[i]/2),z,s,font,size,tone,'c' if i else 'l')
+    rule(X,y,W,ink,.9)
+    for i,(a,b) in enumerate(zip(['Field','Miss','All','50–99','00–11','12–17','18–21','22–26','Era','Org.','Wt.'],
+                                 ['Denominator','n','1102','77','70','198','234','523','1102','1082','848'])):
+        cell(i,y-12,a,True)
+        cell(i,y-25,b,False,color('#354F60'))
+    y-=30
+    rule(X,y,W,ink,.6)
+    for j,(title,*keys) in enumerate(fields):
+        row=rows[keys[0]]
+        assert all(list(rows[x].values())[1:]==list(row.values())[1:] for x in keys)
+        values=[title,row['missing_count'],f"{float(row['missing_rate_pct']):.2f}"]
+        values.extend(f"{float(row[e+'_missing_pct']):.1f}" for e in eras)
+        values.extend(row[g+'_v_in_manuscript'] for g in groups)
+        if j%2:rect(X,y-dy,W,dy,color('#F1F4F6'))
+        for i,v in enumerate(values):
+            if 2<=i<=7:
+                t=float(v)/100
+                rect(starts[i]+.25,y-dy+.2,cols[i]-.5,dy-.4,colors.Color(1-.42*t,1-.21*t,1-.18*t))
+            cell(i,y-dy*.79,v)
+        y-=dy
+    rule(X,y,W,ink,.8)
+    return bottom
+
 def flow(page,y,k=1,paint=False):
     gap=5.8*k*k
     lead=(14.5 if not ZH else 16.3)+(k-1)*3.1
@@ -186,7 +258,9 @@ def flow(page,y,k=1,paint=False):
     for idx,a in enumerate(page):
         typ=a[0]
         if idx:y-=gap*(1.4 if typ in ('section','head','h') else 1)
-        if typ in ('section','head','h'):
+        if typ=='atlas':
+            y=missingness_matrix(y,k,paint)
+        elif typ in ('section','head','h'):
             sz=16 if typ=='section' else 14 if typ=='head' else 12.5
             y=put(a[1],'BodyB',sz,sz*1.16,y)
         elif typ in ('p','lead','note'):
@@ -213,7 +287,7 @@ def flow(page,y,k=1,paint=False):
                 rhs=put(a[2],'Body',12,lead,y-3,W-w-13,X+w+13,0)
                 y=min(cap,rhs)
             else:
-                bound={'fig3_domain_org_distribution.png':151,'fig5_open_vs_closed_comparison.png':139,'q3b_scale.png':158,'q3b_sensitivity.png':182,'q4a_final_forecast.png':265}.get(v[1],v[2])
+                bound={'fig3_domain_org_distribution.png':151,'fig5_open_vs_closed_comparison.png':139,'q3b_scale.png':158,'q3b_sensitivity.png':182,'q4a_final_forecast.png':290}.get(v[1],v[2])
                 h=min(W/aspect_r,bound*k)
                 w=h*aspect_r
                 if paint:c.drawImage(ImageReader(file),X+(W-w)/2,y-h,width=w,height=h,mask='auto')
@@ -223,10 +297,6 @@ def flow(page,y,k=1,paint=False):
             y=put(a[3],'Body',12,13.6,y,align=1)-3.4
             widths=[W*t/sum(a[1]) for t in a[1]]
             size=12
-            if n==4 and len(a[2])==5:
-                widths=[W*t for t in (.185,.077,.165,.161,.090,.111,.107,.104)]
-                size=12
-            if n==4 and len(a[2])==4:widths=[W*t for t in (.12,.10,.15,.115,.118,.135,.113,.149)]
             if paint:rule(X,y,W,ink,.95)
             for j,row in enumerate(a[2]):
                 assert len(row)==len(widths)
@@ -262,7 +332,7 @@ def chrome():
         if n!=2:c.linkRect('Contents','pg2',(X,PH-52,X+W,PH-29),thickness=0)
     c.bookmarkPage('pg'+str(n))
     name=next((s[1+ZH] for s in sections if s[0]==n),None)
-    names={10:txt(('5.4 Citation Limits and 6. Frontier Models','5.4 引用局限与第 6 节前沿模型')),1:txt(('Summary','摘要')),2:txt(('Contents','目录')),24:txt(('Memorandum (Continued)','备忘录（续）'))}
+    names={10:txt(('5.4 Selection and 6. Frontier Models','5.4 样本选择与第 6 节前沿模型')),1:txt(('Summary','摘要')),2:txt(('Contents','目录')),24:txt(('Memorandum (Continued)','备忘录（续）'))}
     c.addOutlineEntry(names.get(n,name),'pg'+str(n),level=0 if n in (1,2,3,4,7,10,18,23,25,26) else 1)
 def summary(pg):
     for pos,title,val in [(X+W/6,txt(('Problem Chosen','选题')),''),(X+5*W/6,txt(('Team Control Number','队伍编号')),control)]:
@@ -312,12 +382,10 @@ def refs():
             s=texts[key]
             if url:s=f'<link href="{url}">'+s+'</link>'
         else:
-            s=re.sub(r' \((\d+)\)\.',r' (\1),',s)
+            s=re.sub(r'^([^,]+), (.+?), et al\. \((\d{4})\)\. (.*)\.$',r'\2 \1 et al., \4, <i>arXiv</i>, \3.',s)
             s+=f' <link href="{url}">{url}</link>, accessed December 21, 2026.'
         label(X,y-11,f'[{i}]','Body',12)
         y=draw_p(X+27,y,s,'Body',12,14.5,body,W-27)-10.2
-    label(X,y-16,txt(('Supporting Materials','支撑材料')),'BodyB',14)
-    y=draw_p(X,y-24,txt(('The computational appendix is supplied as a separate archive. The program files in <i>support/python/</i> implement all five analyses. The README lists the two Python environments and commands in execution order. The archive also contains the full field audit, validation results and dense-model evidence.','计算附录单独打包。support/python/ 存放五问的完整程序。README 依运行顺序列出两套 Python 环境及命令，压缩包还包含完整字段核查表、验证结果与稠密模型证据。')),'Body',12,15)
     print('References end',round(y))
     if y<49:overflow.append((25,int(50-y)))
 def make(folder,lang,id_number):
@@ -338,7 +406,7 @@ def make(folder,lang,id_number):
         if n==1:summary(pages[n])
         elif n==2:contents()
         elif n==25:refs()
-        elif n==26:fit([('section',sections[-1][1+ZH])]+pages[26],limit=1.62)
+        elif n==26:fit([('section',sections[-1][1+ZH])]+pages[26],limit=1.35)
         else:fit(pages[n])
         c.showPage()
     c.save()
