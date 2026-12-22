@@ -4,13 +4,13 @@
 
 We predict the supplied frontier label. Of 1,102 models (124 frontier), 481 had both parameter count and training compute recorded (94 frontier). Requiring year, domain and affiliation left 466 records (86 frontier). Requiring known weight status left 401 models from 2005–2026, including 44 frontier cases. We used the original scale fields, which include estimates. The team’s imputed columns used the target label and the entire sample, so including them could leak information across folds.
 
-We fit a regularized logistic model with screening score $p_i$ for model $i$. Let *P* denote the parameter count, *F* total training FLOP, *t* publication year, and *O* an open-weight indicator. The vector *Z* contains indicators for language, vision, industry participation and academic participation. Other domains form the reference category, and joint industry–academic work can activate both affiliation indicators.
+We fit a regularized logistic model with screening score $p_i$ for model $i$. Let *P* denote the parameter count, *C* total training FLOP, *t* publication year, and *O* an open-weight indicator. The vector *Z* contains indicators for language, vision, industry participation and academic participation. Other domains form the reference category, and joint industry–academic work can activate both affiliation indicators.
 
 $$
-\log\frac{p_i}{1-p_i}=\beta_0+\beta_1\log_2(P_i/10^{10})+\beta_2\log_2 F_i+\beta_3(t_i-2020)+\beta_4O_i+\gamma^\top Z_i .
+\ln\frac{p_i}{1-p_i}=\beta_0+\beta_1\log_2(P_i/10^{10})+\beta_2\log_2 C_i+\beta_3(t_i-2020)+\beta_4O_i+\gamma^\top Z_i .
 $$
 
-Each training fold standardizes its predictors and minimizes L2-penalized logistic loss with inverse regularization strength 1. Each observation in class *c* receives weight $n/(2n_c)$ based on training-fold counts. We compare the weighted model with unweighted logistic regression and a weighted model omitting compute. All three share the same stratified five folds. We pool held-out scores to measure average precision (AP) and use 0.50 as a common decision threshold. We use the weighted score only for screening because class weighting changes the effective class proportions.
+Base-2 logarithms express parameter and compute changes in doublings. The logit uses the natural logarithm. Each training fold standardizes its predictors and minimizes L2-penalized logistic loss with inverse regularization strength 1. Each observation in class *c* receives weight $n/(2n_c)$ based on training-fold counts. We compare the weighted model with unweighted logistic regression and a weighted model omitting compute. All three share the same stratified five folds. We pool held-out scores to measure average precision (AP) and use 0.50 as a common decision threshold. We use the weighted score only for screening because class weighting changes the effective class proportions.
 
 ## Screening performance
 

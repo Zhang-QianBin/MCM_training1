@@ -9,7 +9,7 @@ import pandas as pd
 from scipy.stats import chi2, norm, t
 from threadpoolctl import threadpool_limits
 
-from frontier import D, F, H, O, P, REV, ROOT, T, design, group_ids, load_table
+from frontier import D, F, H, O, P, ROOT, T, design, group_ids, input_source, load_table
 
 ANCHORS = (1e9, 1e10, 1e11)
 CODE = "training_code_accessibility"
@@ -189,7 +189,7 @@ def main():
         sample, curves, anchors, meta = analyze(d, out)
     from plot_q3c import draw
     draw(sample, curves, anchors, out)
-    meta.update(input_revision=REV if not args.data else "local", sha256=digest,
+    meta.update(input_source=input_source(args.data), sha256=digest,
                 raw_checked=bool(args.raw), numpy=np.__version__, pandas=pd.__version__)
     (out/"run.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
 
