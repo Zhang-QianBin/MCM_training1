@@ -269,4 +269,6 @@ def page_text(zh):
       '<b>行动。</b>用算力与年份安排复核顺序，按历史复核负荷选择阈值，八变量模型用于解释。能力另行评测。跟踪许可证、代码、数据获取、复现、下游使用及按时间和领域调整的引用。不能仅凭权重开放认定算力效率更高。')
     q[5]=P('<b>Evidence.</b> Among known affiliations, academic participation fell from 121/237 (51.1%) in 2015–19 to 70/328 (21.3%) in 2023–25. Only 17 of those 70 report constant-dollar cost. Of 1,082 releases with known countries, 168 are multinational. Fractional shares are 59.1% for the United States and 15.6% for China. Together they account for 84.7% of 329 releases with known countries in 2023–25.',
      '<b>证据。</b>在机构已知记录中，学术参与率从 2015–2019 年的 121/237（51.1%）降到 2023–2025 年的 70/328（21.3%），其中仅 17 个报告不变价成本。全期国家已知的 1,082 个模型中有 168 个跨国。按国家等分，美国占 59.1%，中国占 15.6%。2023–2025 年的 329 个国家已知模型中两国合占 84.7%。')
+    from q3_revision import revise
+    revise(pages, zh)
     return pages
