@@ -1,22 +1,70 @@
+"""Two-page policy memorandum for the English edition."""
 pages = [
     [
-        ("p", "<b>To</b> University Research Policy Office and Research Funding Committee<br/><b>From</b> AI Research and Policy Analysis Team<br/><b>Subject</b> A one-year pilot for AI research monitoring and funding"),
-        ("p", "<b>Decision requested.</b> Approve a 12-month pilot to establish an annual monitoring report, a standard grant-reporting template, transparent research assessment, and shared computing access. Our evidence comes from the 1,102 notable models in the supplied dataset [R1], covering releases through November 10, 2026. Its selection and reporting practices limit generalization to all AI development."),
-        ("h", "1. Monitor scale and prepare adaptable compute budgets"),
-        ("p", "<b>Evidence.</b> Training compute is recorded for 41 of 111 models in 2025 and 26 of 103 in 2026. Section 4 projects the 2030 median among models with recorded compute at approximately 2.54 × 10<super>27</super> FLOP, with a nominal 95% empirical prediction band of 1.77 × 10<super>24</super> to 3.64 × 10<super>30</super> FLOP. In historical rolling evaluation, the bands captured 40/40 compute observations and 33/40 parameter observations. Future coverage remains uncertain."),
-        ("p", "<b>Action.</b> The Research Office and campus computing service should publish annual medians, maxima, record counts, coverage rates and prediction bands separately for training compute and parameter counts. Use long-term and recent growth scenarios to estimate routine and contingency budgets. Record actual GPU hours quarterly. Review the forecast whenever observations fall outside its band or reporting coverage declines for consecutive years."),
-        ("h", "2. Make transparent reporting a condition of funding"),
-        ("p", "<b>Evidence.</b> Parameter counts, training compute and 2023-dollar training costs are missing from 33.4%, 50.5% and 83.7% of records, respectively. Compute is recorded for 236/350 open-weight and 213/498 non-open-weight models. Another 254 models have unknown weight status. Section 1 finds missingness associated with observed characteristics. Section 4 identifies nine dense text-pretraining models suitable for approximate token estimation. Reported FLOP may itself be calculated from tokens."),
-        ("p", "<b>Action.</b> The grants administration office should require a common reporting template for every new publicly funded project. Record total and active parameters, architecture, training stage, FLOP and its measurement method, cumulative processed tokens, modality-specific units, hardware and duration, cost in a stated price year, and confidence in each estimate. Mark each field as measured, estimated, derived or unavailable. Permit confidential reporting with publication of aggregated results where appropriate."),
-        ("p", "<b>Review annually.</b> Require 100% template adoption among new pilot grants. Publish field-level completion and provenance rates, independently measured FLOP coverage, annual forecast error, interval coverage and computing-resource utilization.")
+        ("note", "<b>To</b>&nbsp;&nbsp;University Research Policy Office and Research Funding Committee<br/>"
+                 "<b>From</b>&nbsp;&nbsp;{team}<br/>"
+                 "<b>Subject</b>&nbsp;&nbsp;A one-year pilot for funding AI research and shared computing"),
+        ("note", "Dear Sir/Madam,"),
+        ("p", "We ask you to approve a 12-month pilot that gives researchers access to shared computing "
+              "and gives the university a firmer basis for its next equipment purchase. Our analysis of "
+              "1,102 notable AI models [R1] shows why the university needs its own usage records. Training compute per model has risen, but even forecasts with similar historical errors imply very "
+              "different capacity needs."),
+        ("h", "1. Base purchases on campus demand"),
+        ("p", "Training compute is recorded for only 41 of 111 releases in 2025 and 26 of 103 through "
+              "November 10, 2026. The segmented trend projects a 2030 median of 2.54 × 10<super>27</super> "
+              "FLOP per reported model. A random walk with drift gives 3.75 × 10<super>26</super> FLOP. "
+              "Use both projections to test how well the university could accommodate a few large jobs."),
+        ("p", "Each quarter, the computing service should ask project leads how many GPU-hours they need "
+              "by hardware type. Estimate the annual budget in local currency as"),
+        ("eq", "B = Σ<sub>i</sub> N<sub>i</sub> H<sub>i</sub> R<sub>i</sub> + B<sub>other</sub>."),
+        ("p", "For GPU type i, multiply the number of projects N<sub>i</sub> by their mean annual GPU-hours "
+              "H<sub>i</sub> on that hardware and the rate R<sub>i</sub> per GPU-hour. Add storage and operating "
+              "costs outside those rates once. Compare billed hours with the plan quarterly and investigate "
+              "queues before expanding capacity."),
+        ("p", "Publish annual medians, maxima, record counts, reporting rates and prediction intervals for "
+              "parameter count and training compute separately. Revisit the forecasts if an observed median "
+              "falls outside its interval or reporting rates decline two years in a row."),
+        ("h", "2. Make training records part of each grant"),
+        ("p", "The catalog lacks 33.4% of parameter counts, 50.5% of training compute values and 83.7% "
+              "of comparable costs. Compute is recorded for 236 of 350 open-weight releases and 213 of 498 "
+              "non-open releases. Comparisons based on available records can therefore favor groups that "
+              "report more often."),
+        ("p", "Require every new pilot grant to file a short training record. Include total and active "
+              "parameters, architecture, training stage, FLOP, tokens or other data units, hardware, "
+              "duration and costs with the price year. Mark each value as measured, estimated, derived or "
+              "unavailable. Record the method so that FLOP inferred from tokens cannot serve as independent "
+              "evidence for the same token count."),
+        ("p", "Accept confidential reports. Publish field completion rates, the share of measured compute "
+              "values and form use among new grants. Aim for 100% adoption in year one.")
     ],
     [
-        ("h", "3. Evaluate openness, frontier labels and impact separately"),
-        ("p", "<b>Evidence.</b> Section 3 identifies 41/44 frontier cases in out-of-fold predictions for 401 models (precision 41/73). The label is closely associated with compute and release year. At 100 billion parameters, the adjusted open-to-non-open compute ratio is 0.69 (95% CI 0.37–1.28, n = 335), and all eight estimable sensitivity intervals include one. Section 2 estimates open-weight/non-open-weight ratios of the conditional geometric mean of citations plus one at 3.11 (n = 316) and 4.04 after 2015 (n = 272). These overlapping-sample estimates describe associations."),
-        ("p", "<b>Action.</b> The Research Assessment Office should record weight licenses, training-code availability and data access separately. Assess grants using independent capability benchmarks, reproducibility, age- and field-adjusted citations, derivative use and application outcomes. Use frontier scores to prioritize manual review. Annually audit precision, recall, license clarity and reproduction success, and restrict equal-scale comparisons to shared parameter ranges."),
-        ("h", "4. Expand academic and regional participation"),
-        ("p", "<b>Evidence.</b> Academic participation fell from 121/237 (51.1%) in 2015–2019 to 70/328 (21.3%) in 2023–2025 among records with known institution types. Of 1,082 models with known countries, 168 involved multiple countries (15.5%). Fractional country shares are 59.1% for the United States and 15.6% for China. Together they account for 84.7% in 2023–2025. Institution type and country are each unknown for 20 records. These shares reflect catalogued affiliations."),
-        ("fig", "q5_affiliation.png", 184, "Figure 17. Academic and multinational participation among known records (A). Fractional versus first-country attribution (B). Each model contributes one unit divided equally among its distinct countries. The 2026 series ends on November 10."),
-        ("p", "<b>Action.</b> The Funding Committee should reserve a pilot budget for shared compute vouchers, open replication studies and cross-university projects, with peer-reviewed awards accessible to teams in resource-constrained regions. Track supported institutions, academic participation, country-reporting completeness, multinational collaboration and fractional geographic concentration annually. At month 12, review grant access and collaboration opportunities against the pilot baseline before renewing funds.")
+        ("h", "3. Use scale to prioritize review and assess capability separately"),
+        ("p", "In fivefold testing on 401 releases, compute and year identified all 44 frontier models with "
+              "30 false alarms. The eight-variable model found 41 with 32 false alarms. In a later sample "
+              "of 154 releases, the simpler rule found two more frontier cases but generated five more false "
+              "alarms. Set the review threshold to match staff capacity and audit missed cases and false "
+              "alarms each year."),
+        ("p", "Ask reviewers to assess benchmarks, replication and downstream use alongside age- and "
+              "field-adjusted citations. The adjusted open/non-open ratio for the geometric mean of citations "
+              "plus one fell from 3.11 to 1.91 when we excluded models selected partly or solely for high "
+              "citations. At 100 billion parameters the compute ratio was 0.69 (95% CI 0.37–1.28). "
+              "Record access to weights, code and data separately. An open license alone cannot establish "
+              "a compute saving."),
+        ("h", "4. Open shared facilities to a wider range of institutions"),
+        ("p", "Among releases with known affiliations, academic participation fell from 121/237 (51.1%) "
+              "in 2015–19 to 70/328 (21.3%) in 2023–25. Of 1,082 models with country records, 168 involved "
+              "multiple countries. The United States and China together accounted for 84.7% of fractional "
+              "country credit among the 329 releases with known countries in 2023–25."),
+        ("fig", "q5_affiliation.png", 174,
+         "Figure 17. Academic and multinational participation among known records (A). Each model’s "
+         "credit is split equally across its countries or assigned to the first country listed (B). "
+         "The 2026 series ends on November 10."),
+        ("p", "Reserve part of the pilot fund for compute vouchers and cross-university replication "
+              "projects. Invite applications from teams with limited access to hardware and use peer review "
+              "to allocate time. At month 12, compare the participating institutions, regional distribution, "
+              "cross-border collaboration and actual GPU use with the pre-pilot baseline. Use those results "
+              "to decide whether to renew the fund."),
+        ("p", "We welcome the opportunity to help the committee review the first year’s results."),
+        ("note", "Yours sincerely,<br/><b>{team}</b>")
     ]
 ]

@@ -25,14 +25,43 @@ titles=[
  'Research assessment and shared access',
  'References',
  'Report on use of AI']
-summary=[
- ('lead','Can universities use model size and weight access to guide research funding? We examine 1,102 notable AI models released from 1950 through November 2026. The catalog shows rapid growth in training compute. Its estimates of scholarly influence and technical efficiency depend on which models disclose their scale and how they entered the catalog.'),
- ('p','<b>Reporting varies by year and access.</b> Only 481 models report both parameter count and training compute. Since 2010, the fitted trend for reported compute is 0.626 orders of magnitude per year. Chained-equation imputation gives 0.535 without weight status and 0.548 with it. All 103 models released in 2026 lack citation counts.'),
- ('p','<b>Open weights are associated with higher citation counts.</b> Among 316 models, the adjusted geometric mean of citations plus one is 3.11 times as high for open as for non-open weights. Excluding releases selected partly or solely for high citations reduces that ratio to 1.91. The frontier ratio falls from 3.09 to 0.90. Neither comparison identifies a causal effect.'),
- ('p','<b>Frontier status is relative to release year.</b> Frontier models have higher median compute in all 26 years with both groups represented, yet their pooled median is lower because they tend to be older. In fivefold testing on 401 models at a 0.50 threshold, compute and year identify all 44 frontier cases with 30 false alarms. The eight-variable model identifies 41 with 32 false alarms. We recommend the first for prioritizing reviews and the second for interpreting associations.'),
- ('p','<b>We find no consistent compute saving for open weights.</b> Two clusters primarily reflect relative scale. At 100 billion parameters the adjusted open/non-open compute ratio is 0.69 (95% CI 0.37–1.28). Removing known partially activated models raises it to 1.30. Nine documented dense Transformers have a median estimated training volume of 1.41 trillion tokens.'),
- ('p','<b>Budget for a range of outcomes.</b> Our selected models project 2030 medians of 1.685 trillion parameters and 2.54 × 10<super>27</super> FLOP. A competing compute model with nearly the same historical error projects 3.75 × 10<super>26</super> FLOP. We propose using global forecasts for stress tests and basing purchases on local project counts, GPU-hours and costs.'),
- ('note','<b>Keywords</b>   Missing data  ·  Citation impact  ·  Open weights  ·  Frontier models  ·  Forecasting')]
+summary = [
+    ('lead', 'How much computing capacity should a university buy, and which AI projects should it fund? We analyzed 1,102 notable models released between July 1950 and November 2026. '
+             'We examined how the catalog’s selection criteria and gaps in reporting affect estimates of scale growth, research impact and training efficiency.'),
+    ('p', '<b>Reporting gaps change the estimated growth rate.</b> Of 62 fields, 42 had missing values. '
+          'Only 481 models had records for both parameter count and training compute. '
+          'The adjusted odds of missing compute data were 70% lower for open than for non-open weights. '
+          'From 2010 onward, reported compute rose by an estimated 0.626 orders of magnitude per year. '
+          'Chained-equation imputation reduced this slope to 0.535 without weight access as a predictor and 0.548 with it.'),
+    ('p', '<b>Selection affects citation comparisons.</b> All 103 releases in 2026 lacked citation counts. '
+          'For 316 releases with the required data, we compared a 17-predictor regression with smaller models selected by stepwise regression and Lasso. '
+          'In the full model, the adjusted geometric mean of citations plus one was 3.11 times as high for open as for non-open weights. '
+          'Excluding the 114 models selected partly or solely for high citations reduced this ratio to 1.91. '
+          'The corresponding ratio for frontier versus other models fell from 3.09 to 0.90. These associations do not establish causality.'),
+    ('p', '<b>Release year helps identify frontier models.</b>'
+          ' Frontier models had higher median compute in all 26 years with both groups present. '
+          'Pooling years reversed the comparison because frontier releases tended to be older. '
+          'In fivefold validation on 401 models, weighted logistic regression using only compute and year detected all 44 frontier cases with 30 false alarms at a 0.50 cutoff. '
+          'The eight-variable model detected 41 with 32 false alarms. '
+          'When tested on 154 releases from 2023–26, the simpler model found two more frontier cases but raised five more false alarms.'),
+    ('p', '<b>Open weights show no consistent compute saving.</b> K-means divided 481 models mainly by training scale. '
+          'At 100 billion parameters, the adjusted open/non-open compute ratio was 0.69 (95% CI 0.37–1.28). '
+          'Excluding models known to activate only some parameters raised it to 1.30. '
+          'For nine dense Transformers, we divided compute by six times the parameter count and obtained a median of 1.41 trillion training tokens. '
+          'The median absolute percentage deviation from eight disclosures was 0.48%, but some compute estimates may derive from those same token counts.'),
+    ('p', '<b>Long-term forecasts diverge despite similar errors.</b>'
+          ' In rolling tests of seven models, a random walk with drift best predicted parameter counts. '
+          'A continuous log-linear trend with a 2012 slope change best predicted training compute. '
+          'Using data through 2025, we projected 2030 medians of 1.685 trillion parameters and 2.54 × 10<super>27</super> FLOP. '
+          'The 95% prediction interval for training compute spans 1.77 × 10<super>24</super> to 3.64 × 10<super>30</super> FLOP. '
+          'The segmented trend projected 6.77 times as much compute as the random walk, yet their mean absolute log errors were 1.059 and 1.086. '
+          'When we repeated model selection at each forecast origin, nominal 95% intervals covered the observed median in 33 of 40 parameter forecasts and all 40 compute forecasts.'),
+    ('p', '<b>Local demand should guide purchases.</b>'
+          ' Among models with known affiliations, academic participation fell from 51.1% in 2015–19 to 21.3% in 2023–25. '
+          'We propose a one-year pilot to review GPU-hours by hardware type each quarter, standardize training records, assess capability independently and offer compute vouchers to universities with limited resources. '
+          'Base purchases on local GPU-hours and use global forecasts to stress-test the budget.'),
+    ('note', '<b>Keywords</b>   Missing data  ·  Citation impact  ·  Open weights  ·  Frontier models  ·  Forecasting')
+]
 overview=[
  ('p','The supplied Epoch AI snapshot [R1] includes releases selected for performance gains, adoption, citations, historical significance, cost or editorial judgment. Each row is a model. A single publication or model family may generate several rows. We describe this selected population and use related-release groups when testing frontier classification.'),
  ('p','We ask how scale has changed, how much of the variation in academic attention it explains, and whether two models with the same parameter count use similar amounts of compute. These questions require different comparisons. A release with missing citations can still inform a compute trend.'),
@@ -40,19 +69,33 @@ overview=[
  ('p','<b>Measurement.</b> We retain catalog estimates as recorded values, distinguish missing entries from zeros and use training cost in constant 2023 US dollars. A dataset size may count images, examples or tokens. We avoid pooling such counts across modalities.'),
  ('p','<b>Access and capability.</b> We use weight availability as the main access indicator. Non-open weights include several access arrangements. We keep unknown access distinct, test a narrower weights-and-code definition and treat the frontier flag as a label supplied by the catalog.'),
  ('p','<b>Comparison and time.</b> We interpret adjusted differences as associations within measured groups. Forecasts assume that patterns in past recorded medians remain informative. We fit through 2025 and use partial 2026 as a separate check. Every prediction interval is conditional on continued reporting of comparable models.')]
-disclosure=[
- ('head','1. AI Tools Used'),
- ('p','Our team used two AI tools during this mathematical modeling exercise.'),
- ('p','•  <b>OpenAI Codex</b> (GPT-6.3 Astra and GPT-6.2 Sol)<br/>•  <b>Google Antigravity</b> (Gemini 4 Neon)'),
- ('head','2. How We Used AI'),
- ('h','Problem Interpretation and Analysis'),
- ('p','AI tools helped translate the English problem statement, interpret the requirements, organize the analysis and develop modeling approaches.'),
- ('h','Model Development and Programming'),
- ('p','We used AI to help derive mathematical models and write, debug and optimize Python code for data processing, statistical analysis, model fitting and visualization.'),
- ('h','Analysis and Testing'),
- ('p','AI tools helped check calculations, evaluate model performance, run sensitivity and robustness tests, and identify the conditions and limitations of each model.'),
- ('h','Writing and Editing'),
- ('p','AI tools contributed to drafting the paper, translating it into English, refining the language, organizing the argument and checking equations, figures and tables.')]
+disclosure = [
+    ('head', 'Tools and scope'),
+    ('p', 'We used OpenAI Codex (GPT-6.3 Astra and GPT-6.2 Sol) and Google Antigravity (Gemini 4 Neon) '
+          'during this modeling exercise. The following account summarizes how we used these tools.'),
+    ('head', 'Interpreting the problem'),
+    ('p', 'We asked the tools to translate the problem, identify the outputs required for each question and '
+          'organize the work across the team. We used the supplied problem and data dictionary to define the '
+          'prediction targets, the time window and the meaning of the catalog fields.'),
+    ('head', 'Modeling and computation'),
+    ('p', 'AI assistance included proposing model specifications, deriving equations, writing and debugging Python '
+          'code and preparing figures. Examples include comparing missing-data treatments, fitting regression and '
+          'classification models, computing clustering diagnostics and evaluating forecasts at successive historical dates.'),
+    ('head', 'Checking results'),
+    ('p', 'We used the tools to compare fitted coefficients with the displayed equations, check the number of '
+          'predictors and intercepts, and examine how results changed with sample selection. For example, the '
+          'citation regression was rewritten with year measured from 2020 to reduce rounding error when readers '
+          'recalculate fitted values. We also checked the forecast tables against the predictions and reviewed the '
+          'assumptions behind the token estimates.'),
+    ('head', 'Drafting and revision'),
+    ('p', 'AI tools assisted with substantial drafting, translation, editing and typesetting. We used Codex to '
+          'compare successive drafts with feedback recorded during the training session, reconcile revisions '
+          'from different team members, prepare the policy memorandum and align the English and Chinese editions.'),
+    ('head', 'Limits of verification'),
+    ('p', 'The numerical checks use the supplied catalog and cited reports. They can identify inconsistencies '
+          'between calculations and text. They cannot recover undisclosed training costs or verify private '
+          'training logs. Some compute estimates may have been derived from the very token counts used for comparison.')
+]
 sources=[
  'Problem and data',
  (1,'<i>2027 MCM Training Model 2, Problem C. Expansion of Scale, Influence, and Technological Evolution of Global AI Models.</i> Supplied materials include the Epoch AI Notable Machine Learning Models extract, <i>notable_ai_models(1950-2026).csv</i>, and <i>Data_Dictionary.xlsx</i>. The last recorded release is November 10, 2026.',None),

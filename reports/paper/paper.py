@@ -98,12 +98,12 @@ def cn_lines(s,f,size,width):
             ff='CNB' if bold or f.endswith('B') else ('Song' if f=='Body' else 'CN')
             if not CJK.search(v2):ff=f+'B' if bold and f in ('Sans','Body') else f
             adv=advance(v2,ff,size*scale)
-            glue=force or (v in '，。、；：？！）】”’…》℃%)],.' or scale<1)
+            glue=force or (v in '，。、；：？！）】”’…》℃%)],.*' or scale<1)
             if glue and runs and runs[-1][1]>=0 and runs[-1][1]+adv<width:
                 runs[-1][0]+=prefix+v
                 runs[-1][1]+=adv
             else:runs.append([prefix+v,adv])
-            force=v in '（【“‘《[('
+            force=v in '（【“‘《[(√'
             prefix=''
     result=[]
     x=0
@@ -167,8 +167,6 @@ def display(v):
         ('·','  /  '),
     ]:s=s.replace(a,b)
     s=s.replace('We choose K by the mean silhouette','We choose K by the mean silhouette score').replace('the 95th percentile of chi-squared','the 95th percentile of a chi-square distribution').replace('Sensitivity to missing-data treatment. OOM denotes orders of magnitude. Logs use base 10.','Missing-data sensitivity. OOM denotes orders of magnitude. Logs use base 10.').replace('High-confidence','Non-speculative')
-    if s.startswith(('1. Monitor','2. Make','3. Evaluate','4. Expand')):
-        s={'1. Monitor':'1. Monitor Scale and Adjust Compute Budgets','2. Make':'2. Require Transparent Reporting for Funded Projects','3. Evaluate':'3. Assess Openness, Frontier Status and Impact Separately','4. Expand':'4. Expand Academic and Regional Participation'}[s[:s.find(' ',3)]]
     s=re.sub(r'\[R(\d+)\]',lambda m:'['+str(order.index(int(m[1]))+1)+']',s)
     s=re.sub(r'(Table |(?<!代)表 )([1-9]\d*a?)',lambda m:m[1]+str(torder.index(m[2])+1),s)
     s=re.sub(r'; ([a-z])',lambda m:'. '+m[1].upper(),s)
@@ -248,9 +246,12 @@ def missingness_matrix(y,k,paint):
     rule(X,y,W,ink,.8)
     return bottom
 
-def flow(page,y,k=1,paint=False):
-    gap=5.8*k*k
-    lead=(14.5 if not ZH else 16.3)+(k-1)*3.1
+def flow(page,y,k=1,paint=False,*,spacing=None):
+    if spacing is None:
+        gap=5.8*k*k
+        lead=(14.5 if not ZH else 16.3)+(k-1)*3.1
+    else:
+        lead,gap=spacing
     def put(s,f,sz,lh,pos=y,width=W,x=X,align=0):
         obj,h=para(s,f,sz,lh,ink,width,align)
         if paint:obj.drawOn(c,x,pos-h)
@@ -327,7 +328,7 @@ def fit(page,top=772,bottom=60,limit=1.42):
 def chrome():
     if n!=1:
         if control:label(X,PH-45.5,('队号 ' if ZH else 'Team ')+control,'Body',12)
-        label(X+W,PH-45.5,('第 '+str(n)+' 页 / 共 25 页' if ZH else f'Page {n} of 25') if n<=25 else ('附录   AI  /  1' if ZH else 'Appendix   AI  /  1'),'Body',12,ink,'r')
+        label(X+W,PH-45.5,('第 '+str(n)+' 页 / 共 25 页' if ZH else f'Page {n} of 25') if n<=25 else ('AI 使用报告　1 / 1' if ZH else 'AI   1 / 1'),'Body',12,ink,'r')
         rule(X,PH-53,W,ink,.72)
         if n!=2:c.linkRect('Contents','pg2',(X,PH-52,X+W,PH-29),thickness=0)
     c.bookmarkPage('pg'+str(n))
@@ -335,7 +336,7 @@ def chrome():
     names={10:txt(('5.4 Selection and 6. Frontier Models','5.4 样本选择与第 6 节前沿模型')),1:txt(('Summary','摘要')),2:txt(('Contents','目录')),24:txt(('Memorandum (Continued)','备忘录（续）'))}
     c.addOutlineEntry(names.get(n,name),'pg'+str(n),level=0 if n in (1,2,3,4,7,10,18,23,25,26) else 1)
 def summary(pg):
-    for pos,title,val in [(X+W/6,txt(('Problem Chosen','选题')),''),(X+5*W/6,txt(('Team Control Number','队伍编号')),control)]:
+    for pos,title,val in [(X+W/6,txt(('Problem Chosen','选题')),'C' if control else ''),(X+5*W/6,txt(('Team Control Number','队伍编号')),control)]:
         label(pos,PH-60,title,'BodyB',12,ink,'c',W/3)
         if val:
             label(pos,PH-81,val,'BodyB',16,color('#B70000'),'c',W/3)
@@ -345,7 +346,13 @@ def summary(pg):
     rule(X,PH-93,W,ink,1.05)
     label(PW/2,PH-124,txt(('AI Scale, Access and Influence','AI 模型规模、开放性与影响力')),'TitleB',19.5,ink,'c',W)
     label(PW/2,PH-151,txt(('Summary','摘要')),'TitleB',16,ink,'c')
-    fit(pg,PH-166,bottom=65,limit=1.68)
+    # Fix spacing on the summary sheet only. Keep all paragraphs at 12 pt.
+    leading = 16.4 if ZH else 14.0
+    gap = 5.0
+    end = flow(display(pg), PH-166, paint=True, spacing=(leading, gap))
+    print(f'{n:2d}  lead={leading:.1f}  gap={gap:.1f}  end={end:.1f}',flush=True)
+    if end < 65:
+        overflow.append((n, round(65-end, 1)))
 def contents():
     label(PW/2,PH-91,txt(('Contents','目录')),'TitleB',18,ink,'c')
     y=PH-125
@@ -395,6 +402,9 @@ def make(folder,lang,id_number):
     overflow=[]
     filename=((control or '2026_MCM_training')+('_ZH' if ZH else '')+'.pdf')
     pages=ed.page_text(ZH)
+    team_label = ('队伍 ' if ZH else 'Team ') + control if control else txt(('Modeling Team','建模团队'))
+    for page in (23, 24):
+        pages[page] = [tuple(v.replace('{team}', team_label) if isinstance(v, str) else v for v in block) for block in pages[page]]
     dest=folder/filename
     os.environ['SOURCE_DATE_EPOCH']='1797846776'
     c=canvas.Canvas(str(dest),pagesize=(PW,PH),pageCompression=1,invariant=1)

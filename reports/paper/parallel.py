@@ -45,9 +45,9 @@ def parallel(folder,base):
     parent=None
     for i,title in enumerate(titles):
         if i+1 in (1,2,3,4,7,10,18,23,25,26):
-            parent=doc.add_outline_item(title,i)
+            parent=doc.add_outline_item(title=title,page_number=i)
         else:
-            doc.add_outline_item(title,i,parent=parent)
+            doc.add_outline_item(title=title,page_number=i,parent=parent)
     doc.page_layout='/SinglePage'
     doc.compress_identical_objects(remove_duplicates=True,remove_unreferenced=True)
     path=folder/(base+'_Bilingual.pdf')

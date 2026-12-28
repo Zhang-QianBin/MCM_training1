@@ -1,20 +1,20 @@
 ﻿# 2026 MCM training
 
-本稿研究原训练题 2027 MCM Training Model 2 的 AI 模型数据。格式参考 2026 年数维杯秋季赛规范。首页标题为「2026 MCM training」，选题和队号均留空，后续页眉只显示页码。英文版 25 页，含摘要、目录、两页政策备忘录与参考文献，后附 1 页独立编号的 AI 使用报告。双栏对照稿仅用于校阅。
+本稿研究原训练题 2027 MCM Training Model 2 的 AI 模型数据。格式参考 2026 年数维杯秋季赛规范。本地修订版首页沿用「2026 MCM training」，选题 C，队号 M2027030。英文版和中文版各 25 页，含摘要、目录、两页政策备忘录与参考文献，另附 1 页独立编号的 AI 使用报告。对照稿按页左英右中排列，供校阅。
 
 ## 重建
 
-Windows、Python 3.12。使用系统 Times New Roman、微软雅黑和宋体。在本目录打开 PowerShell。
+本次构建使用 Windows 和 Python 3.14.6。使用系统 Times New Roman、微软雅黑和宋体。在本目录打开 PowerShell。
 
 ```powershell
-py -3.12 -m venv .paper-env
+py -3.14 -m venv .paper-env
 & .paper-env/Scripts/python.exe -m pip install -r requirements.txt
-& .paper-env/Scripts/python.exe paper.py
-& .paper-env/Scripts/python.exe paper.py --zh
-& .paper-env/Scripts/python.exe parallel.py
+& .paper-env/Scripts/python.exe paper.py --team M2027030
+& .paper-env/Scripts/python.exe paper.py --zh --team M2027030
+& .paper-env/Scripts/python.exe parallel.py . M2027030
 ```
 
-三个文件的名称均以 2026_MCM_training 开头。如需显示队号，可在两条 paper.py 命令末尾加上 --team 和队号，合并时为 parallel.py 依次传入输出目录及队号。
+可直接用包中的图表和缺失统计表构建三份 PDF，无需原始数据。两次排版最后应显示 `Review [] glyphs set()`，对照稿应有 26 个跨页。若修改队号，应同步修改以上三条命令的队号。数值计算、图 15 的绘图程序及校核结果另见配套分析包。
 
 ## 合稿页序
 
@@ -34,6 +34,7 @@ py -3.12 -m venv .paper-env
 ## 供合稿时修订
 
 - `sections.py` 控制章节、页序、绪论、第一问的合稿段落、第二问的解释、第三问补充分析、第四问的算例及结论。动笔前请先查对应页引用的模块。
+- `q3_revision.py` 在合稿时生成第 10–17 页的第三问修订内容，沿用原题图和部分数据表，逐项列出拟合系数。
 - `b_ac.py` 对应 3(a)、3(c)，`b_cluster.py` 对应 3(b)。分别由三个、三个、两个页面块组成。中文模块以 _zh 结尾。合稿页序为分类、聚类、同规模比较。
 - `part_a1.py`、`part_a2.py`、`part_c.py`、`memo.py` 为其余题目的段落和图表，`front.py` 提供摘要、文献和披露。对应中文模块以 zh_ 开头。
 - `paper.py` 负责排版、表格顺序、引用重编号及首页与目录。原始模块中的 R 编号和 8a、10a 等内部标签会转换成连续编号。正文和表格采用 12 pt，超出页面时构建会报错。扩写后请重新分配页面，调整目录和中英文对应关系。

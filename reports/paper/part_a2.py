@@ -1,36 +1,61 @@
+# Shared by the English and Chinese editions. Centering year changes only the intercept.
+full_model = (
+    'Y = β<sub>0</sub> + β<sub>1</sub>x<sub>P</sub> + β<sub>2</sub>x<sub>C</sub> + β<sub>3</sub>u + β<sub>4</sub>O + β<sub>5</sub>U + β<sub>6</sub>F + γ<super>T</super>G + δ<super>T</super>D + ε'
+)
+full_fit = (
+    'Ŷ<sub>17</sub> ≈ 0.734157 − 0.092021x<sub>P</sub> + 0.108247x<sub>C</sub> − 0.010918u + 0.492759O + 1.032168U'
+    '<br/>+ 0.490167F + 0.355319G<sub>1</sub> + 0.045112G<sub>2</sub> − 0.512639G<sub>3</sub> + 0.651004D<sub>1</sub> + 0.530424D<sub>2</sub>'
+    '<br/>+ 0.712746D<sub>3</sub> + 0.202763D<sub>4</sub> − 0.079612D<sub>5</sub> + 0.175637D<sub>6</sub> + 0.138666D<sub>7</sub> + 0.276794D<sub>8</sub>'
+)
+aic_fit = (
+    'Ŷ<sub>9</sub> ≈ 1.320802 − 0.118247x<sub>P</sub> + 0.091334x<sub>C</sub> + 0.487062O + 1.092642U + 0.547041F'
+    '<br/>+ 0.396514G<sub>1</sub> + 0.602530D<sub>1</sub> + 0.561368D<sub>2</sub> + 0.702648D<sub>3</sub>'
+)
+bic_fit = (
+    'Ŷ<sub>7</sub> ≈ 2.100914 + 0.552786O + 0.852595U + 0.607843F'
+    '<br/>+ 0.425745G<sub>1</sub> + 0.663665D<sub>1</sub> + 0.566975D<sub>2</sub> + 0.782305D<sub>3</sub>'
+)
+
 pages = [
     [
         ('h', '2(a) Modeling citation impact'),
-        ('p', 'We measure scholarly influence through observed citations [R1]. Of 624 models with citation records, 316 also have recorded parameter counts, training compute and release year, including 44 with unknown weight status. The full catalog has three zero-citation records, two of which enter this sample. The observed citation distribution is strongly right-skewed (skewness 6.391), so we fit ordinary least squares (OLS) to Y = log<sub>10</sub>(citations + 1).'),
-        ('eq', 'Y = β<sub>0</sub> + β<sub>1</sub>log<sub>10</sub>P + β<sub>2</sub>log<sub>10</sub>C + β<sub>3</sub>t + β<sub>4</sub>O + β<sub>5</sub>U + β<sub>6</sub>F + γ<super>T</super>G + δ<super>T</super>D + ε'),
-        ('p', 'P denotes total parameters, C training FLOP, t release year, O open weights, U unknown weight status, and F the frontier label. The vectors G and D contain institution and primary-domain indicators. Academia-only affiliation, language and verified non-open weights define the reference groups. The full model uses 17 predictors and achieves an in-sample R<super>2</super> of 0.3655, adjusted R<super>2</super> of 0.3293, and log-scale RMSE of 0.8187.'),
+        ('p', 'Of 624 releases with citation counts [R1], 316 also report P, C and year, including 44 with unknown weight access. Citation counts are right-skewed (skewness 6.391). We add one to retain both zero counts in this sample, then fit ordinary least squares (OLS) to Y = log<sub>10</sub>(citations + 1).'),
+        ('eq', full_model),
+        ('p', 'Let x<sub>P</sub> = log<sub>10</sub>P, x<sub>C</sub> = log<sub>10</sub>C and u = t − 2020. O, U and F follow Section 4.2. Relative to academia without industry, G<sub>1</sub>–G<sub>3</sub> indicate industry without academia, joint participation, and government or collectives. Relative to language, D<sub>1</sub>–D<sub>8</sub> indicate vision, multimodal, image generation, games, biology, speech, robotics and other domains, in order. The 17 slopes and intercept give'),
+        ('eq', full_fit),
         ('table', [0.35, 0.18, 0.30, 0.17], [
             ['Predictor', 'Coefficient', '95% HC3 interval', 'p-value'],
-            ['Log parameters', '−0.0920', '[−0.215, 0.031]', '0.1415'],
-            ['Log compute', '0.1082', '[0.017, 0.199]', '0.0201'],
-            ['Release year', '−0.0109', '[−0.039, 0.017]', '0.4424'],
-            ['Open weights', '0.4928', '[0.275, 0.710]', '&lt;0.001'],
-            ['Frontier label', '0.4902', '[0.178, 0.802]', '0.0022'],
-            ['Industry only', '0.3553', '[0.059, 0.652]', '0.0190'],
-        ], 'Table 5. Selected coefficients from the full 17-predictor regression (n = 316).'),
-        ('p', 'A tenfold increase in compute corresponds to a factor of 10<super>β</super> = 1.28 in the fitted conditional geometric mean of citations plus one, holding other variables fixed. The corresponding ratios for open weights, frontier status and industry-only affiliation are 3.11, 3.09, and 2.27. The parameter coefficient is uncertain when compute and other characteristics are controlled. These associations describe observed citation patterns.'),
+            ['Log parameters (x<sub>P</sub>)', '−0.0920', '[−0.215, 0.031]', '0.1415'],
+            ['Log compute (x<sub>C</sub>)', '0.1082', '[0.017, 0.199]', '0.0201'],
+            ['Release year (u)', '−0.0109', '[−0.039, 0.017]', '0.4424'],
+            ['Open weights (O)', '0.4928', '[0.275, 0.710]', '&lt;0.001'],
+            ['Unknown access (U)', '1.0322', '[0.473, 1.592]', '0.0003'],
+            ['Frontier label (F)', '0.4902', '[0.178, 0.802]', '0.0022'],
+            ['Industry, no academia (G<sub>1</sub>)', '0.3553', '[0.059, 0.652]', '0.0190'],
+        ], 'Table 5. Seven of the 17 slopes in the full model (n = 316). The equation gives all 18 estimates.'),
+        ('p', 'The model explains 36.55% of the variation in Y (adjusted R<super>2</super> = 0.3293, RMSE = 0.8187). At fixed covariates, ten times the compute multiplies the fitted geometric mean of citations plus one by 10<super>0.1082</super> ≈ 1.28. The ratios for O, F and G<sub>1</sub> are 3.11, 3.09 and 2.27. D<sub>1</sub>–D<sub>3</sub> each have HC3 p &lt; 0.01.'),
         ('fig', 'fig6_regression_diagnostics.png', 163, 'Figure 6. Residuals versus fitted values (A) and normal Q-Q plot (B).'),
-        ('p', 'The studentized Breusch–Pagan test [R4], using nR<super>2</super> from the auxiliary squared-residual regression, gives 32.733 on 17 degrees of freedom (p = 0.0122). The Q-Q correlation is 0.997. We therefore report HC3 heteroscedasticity-consistent coefficient intervals [R3].'),
+        ('p', 'The Q-Q correlation is 0.997, but the studentized Breusch–Pagan test [R4] rejects constant variance (nR<super>2</super> = 32.733, df = 17, p = 0.0122). We use HC3 intervals [R3]. Clustering by the 299 paper titles with a finite-sample correction (CR1) changes the standard error for O from 0.1105 to 0.1118.'),
     ],
     [
         ('h', '2(b) Multicollinearity and variable selection'),
-        ('p', 'Variance inflation factors (VIF = 1/(1 − R<super>2</super><sub>j</sub>)) quantify how much a predictor is explained by other predictors. VIFs are 8.868 for log compute, 6.202 for log parameters, and 5.068 for publication year, with all remaining VIFs at most 2.571. The log-scale correlation is 0.922 among 481 paired records and 0.867 among the 316 regression records. This makes individual scale coefficients less precise.'),
-        ('p', 'We compare bidirectional stepwise selection using conventional OLS p-values (entry 0.05, removal 0.10), greedy AIC and BIC minimization, and Lasso [R5]. AIC and BIC add penalties of 2k and k ln(n) to −2 times the log likelihood for k fitted coefficients. Lasso fits standardized predictors and adds λ times the sum of absolute slopes to squared-error loss. Tenfold cross-validation selects the minimum-error penalty and the largest penalty within one standard error of that minimum.'),
-        ('fig', 'fig7_lasso_cv_path.png', 170, 'Figure 7. Tenfold cross-validation error across the Lasso penalty path (A) and standardized coefficient paths (B).'),
-        ('table', [0.27, 0.10, 0.13, 0.13, 0.13, 0.12, 0.12], [
-            ['Selection', 'Vars', 'Adj. R<super>2</super>', 'RMSE', 'AIC', 'BIC', 'Max VIF'],
-            ['Full model', '17', '0.3293', '0.8187', '806.33', '873.93', '8.87'],
-            ['Stepwise / AIC', '9', '0.3362', '0.8253', '795.45', '833.01', '5.11'],
-            ['BIC / Lasso (1SE)', '7', '0.3215', '0.8372', '800.43', '830.48', '1.67'],
-            ['Lasso (min.)', '10', '0.3331', '0.8259', '797.86', '839.17', '2.39'],
-        ], 'Table 6. In-sample fit of OLS refits using the selected predictor sets, on the same 316 records.'),
-        ('p', 'The nine-variable AIC and stepwise model retains both scale measures plus open and unknown weight indicators, frontier status, industry-only affiliation, vision, multimodal and image generation. The last seven also comprise the BIC and one-standard-error Lasso model. We select the nine-variable model as a compact summary because it retains the scale measures and has the lowest AIC. It reduces the maximum VIF to 5.11.'),
-        ('p', 'Its log-compute estimate is 0.0913 (HC3 p = 0.0025), log-parameter estimate −0.1182 (p = 0.0201), and open-weight estimate 0.4871. The reference groups combine omitted categories, and release year is omitted. Accordingly, the full model remains our primary model for interpretation and temporal comparison. Selected-model p-values are exploratory because HC3 excludes model-selection uncertainty. The in-sample statistics do not establish predictive accuracy on future records.'),
+        ('p', 'The correlation between x<sub>P</sub> and x<sub>C</sub> is 0.922 across 481 paired records and 0.867 in our sample of 316. The overlap reduces precision. Variance inflation factors, 1/(1 − R<sub>j</sub><super>2</super>) from regressing each predictor on the rest, reach 8.868 for x<sub>C</sub>, 6.202 for x<sub>P</sub> and 5.068 for u. All others are at most 2.571.'),
+        ('p', 'We compare stepwise OLS (enter at p &lt; 0.05, remove at p &gt; 0.10), greedy AIC and BIC selection, and Lasso [R5]. For k coefficients, AIC and BIC add 2k and k ln(n) to −2 times the log likelihood. Lasso penalizes absolute slopes. We test both the minimum-error penalty and the largest penalty within one standard error of that minimum (1SE).'),
+        ('fig', 'fig7_lasso_cv_path.png', 170, 'Figure 7. Tenfold mean squared error by paper title (A, ±1 SE) and full-sample coefficient paths on standardized predictors (B).'),
+        ('table', [.230,.072,.095,.143,.12,.11,.11,.12], [
+            ['Selection', 'Vars', 'R<super>2</super>', 'Adj. R<super>2</super>', 'RMSE', 'AIC', 'BIC', 'Max VIF'],
+            ['Full model', '17', '0.3655', '0.3293', '0.8187', '806.33', '873.93', '8.87'],
+            ['Stepwise / AIC', '9', '0.3551', '0.3362', '0.8253', '795.45', '833.01', '5.11'],
+            ['BIC / Lasso (1SE)', '7', '0.3366', '0.3215', '0.8372', '800.43', '830.48', '1.67'],
+            ['Row CV, min.', '10', '0.3543', '0.3331', '0.8259', '797.86', '839.17', '2.39'],
+            ['Title CV, min.', '12', '0.3577', '0.3323', '0.8237', '800.18', '849.00', '2.40'],
+        ], 'Table 6. In-sample OLS refits on the same 316 records. Counts exclude the intercept.'),
+        ('p', 'Row splits put 14 of 15 repeated titles in multiple folds, leaking identical citation counts. We shuffled the 299 titles in order of first appearance (seed 2027), assigned each to one of ten folds and standardized within training folds. The minimum-error fit grew from 10 to 12 predictors (λ = 0.0241). Both splits chose the same seven under 1SE.'),
+        ('p', '<b>Stepwise and AIC.</b> Dropping u, G<sub>2</sub>–G<sub>3</sub> and D<sub>4</sub>–D<sub>8</sub> leaves nine predictors. Refitting gives the lowest AIC while keeping both scale measures.'),
+        ('eq', aic_fit),
+        ('p', '<b>BIC and 1SE Lasso.</b> Both also drop x<sub>P</sub> and x<sub>C</sub>. The OLS refit on the seven indicators gives'),
+        ('eq', bic_fit),
+        ('p', 'Title-based Lasso at 1SE uses λ = 0.0778. Its minimum-error alternative adds x<sub>C</sub>, G<sub>3</sub>, D<sub>4</sub>, D<sub>6</sub> and D<sub>8</sub>. We retain the full model for interpretation because the compact fits omit year and pool reference categories. Selection is exploratory.'),
     ],
     [
         ('h', '2(c) Stability and limits of citation counts'),
