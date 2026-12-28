@@ -65,28 +65,48 @@ def draw(preds, summary, odds, out):
     cm.spines[["left", "bottom"]].set_visible(False)
     export(fig, out, "q3a_classification")
 
-    titles = ["Parameters ×2", "Training FLOP ×2", "Release +1 year",
-              "Language vs other", "Vision vs other", "Industry involved",
-              "Academia involved", "Open vs closed weights"]
-    fig, (ax, values) = plt.subplots(1, 2, figsize=(9, 4.3),
-                                    gridspec_kw={"width_ratios": [2.1, 1]},
-                                    layout="constrained")
-    ax.set_title("Conditional odds ratios", loc="left", weight="bold", pad=12)
-    values.set_title("OR   [95% bootstrap interval]", fontsize=10, pad=12)
-    ax.axvline(1, ls="--", color="#678093", lw=1)
-    for i, item in odds.iterrows():
-        ax.plot([item.low, item.high], [i, i], lw=2, color=TEAL)
-        ax.scatter(item.OR, i, s=40, color=NAVY, zorder=3)
-        values.text(.5, i, f"{item.OR:.2f}   [{item.low:.2f}, {item.high:.2f}]",
-                    ha="center", va="center", fontfamily="DejaVu Sans Mono", fontsize=9)
-    ax.set_yticks(range(len(titles)), titles)
-    for panel in (ax, values):
-        panel.set_ylim(len(titles)-.45, -.55)
+    draw_odds(odds, out)
+
+
+def draw_odds(odds, out):
+    """Align each interval, point estimate and numeric label on the same row."""
+    labels = {
+        "log2_parameters": "Parameters ×2",
+        "log2_compute": "Training FLOP ×2",
+        "year": "Release +1 year",
+        "language": "Language vs other",
+        "vision": "Vision vs other",
+        "industry": "Industry involved",
+        "academia": "Academia involved",
+        "open_weights": "Open vs non-open",
+    }
+    rows = odds.set_index("feature").loc[list(labels)]
+    fig, ax = plt.subplots(figsize=(7.5, 2.89))
+    fig.subplots_adjust(left=.285, right=.695, bottom=.185, top=.87)
     ax.set_xscale("log")
+    ax.set_xlim(.158, 22)
+    ax.set_ylim(len(rows) - .50, -.50)
     ax.set_xticks([.2, .5, 1, 2, 5, 10, 20], ["0.2", "0.5", "1", "2", "5", "10", "20"])
     ax.minorticks_off()
-    ax.set_xlabel("Odds ratio (log scale)")
-    ax.spines["left"].set_visible(False)
-    ax.tick_params(axis="y", length=0)
-    values.axis("off")
+    ax.spines[["left", "right", "top"]].set_visible(False)
+    ax.spines["bottom"].set_color("#9cb2ba")
+    ax.set_yticks(range(len(rows)), labels.values())
+    ax.tick_params(axis="y", length=0, labelsize=11.3, pad=9, colors=NAVY)
+    ax.tick_params(axis="x", labelsize=10.7, pad=3, colors=NAVY)
+    ax.text(-.04, 1.032, "Predictor", transform=ax.transAxes, ha="right",
+            va="bottom", fontsize=11.7, weight="bold", color=NAVY)
+    ax.set_title("Odds ratio (log scale)", fontsize=11.7, weight="bold", pad=7, color=NAVY)
+    ax.text(1.39, 1.032, "OR  [95% bootstrap CI]", transform=ax.transAxes,
+            fontsize=11.2, weight="bold", va="bottom", ha="center", color=NAVY)
+    ax.axvline(1, color="#678093", lw=1.1, ls="--", zorder=1)
+    for i, item in enumerate(rows.itertuples()):
+        if i % 2 == 0:
+            ax.axhspan(i-.49, i+.49, xmin=-.57, xmax=1.77, clip_on=False,
+                       facecolor="#edf3f5", edgecolor="none", zorder=0)
+        ax.plot([item.low, item.high], [i, i], color=TEAL, lw=2.1, solid_capstyle="round")
+        ax.scatter(item.OR, i, s=39, color=NAVY, zorder=3)
+        ax.text(1.218, i, f"{item.OR:.2f}", transform=ax.get_yaxis_transform(),
+                fontsize=11.3, weight="bold", color=NAVY, ha="right", va="center")
+        ax.text(1.27, i, f"[{item.low:.2f}, {item.high:.2f}]", transform=ax.get_yaxis_transform(),
+                fontsize=11.3, color=NAVY, ha="left", va="center")
     export(fig, out, "q3a_odds")

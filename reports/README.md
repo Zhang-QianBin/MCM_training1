@@ -1,18 +1,27 @@
 # 2026 MCM training
 
-[**英文论文**](2026_MCM_training/2026_MCM_training.pdf) · [中英逐页对照](2026_MCM_training/2026_MCM_training_Bilingual.pdf) · [中文稿](2026_MCM_training/2026_MCM_training_ZH.pdf)
+[**中英逐页对照**](M2027030/M2027030_Bilingual.pdf) · [英文论文](M2027030/M2027030.pdf) · [中文稿](M2027030/M2027030_ZH.pdf)
 
-本次合稿沿用 2027 MCM Training Model 2 的题面和数据。首页选题和队号留空，页眉仅保留页码。英文论文共 25 页，含摘要、目录、五问解答和参考文献，另附 1 页 AI 使用报告。
+本轮合稿沿用 2027 MCM Training Model 2 的题面和数据，选题 C，队号 M2027030。中英文各 25 页，包含摘要、目录、五问解答和参考文献，另附 1 页 AI 使用报告。对照稿左英右中，第 2 页目录标出 Q1–Q5。第 3 页的五问关系图也可点击，左、右两侧都能跳转。
 
-## 校阅与复现
+## 分工与校阅
 
-| 目标 | 文件 | 使用方法 |
+| 页码 | 合稿内容 | 建议核对 |
 | --- | --- | --- |
-| 核对篇幅与分工 | [五问篇幅与合稿建议](五问篇幅与合稿建议.md) | 第三问从第 10 页开始，到第 17 页结束。第 10 页与第二问共用。 |
-| 编辑正文与图表 | [排版源码](paper/README.md) · [独立源码包](2026_MCM_training/2026_MCM_training_Source.zip) | 按说明执行 paper.py、paper.py --zh 和 parallel.py，可生成上述三份 PDF。 |
-| 从题目附件复算五问 | [分析与支撑材料](2026_MCM_training/2026_MCM_training_Analysis.zip) | 解压后把原题 CSV 放入 support/data/local，在 support 下按 README 的顺序运行。 |
-| 查看第四、五问推导和验证 | [任务 C](C/README.md) | 第 4(a) 问使用 q4a_final.py，教学笔记仅用于练习。 |
+| 1 | 首句给出采购建议，分段说明核心对比。中英文摘要正文均为 12 磅 | 摘要中的验证结果、预测值和建议是否与正文一致 |
+| 2–3 | 研究概览整合问题、样本和符号假设。Q1 支撑 Q2–Q4，三项结果汇入 Q5 | 目录与关系图能否跳至第 3、7、10、18、23 页 |
+| 3–10 上半页 | 参考 [#14](https://github.com/Zhang-QianBin/MCM_training1/pull/14) 补充缺失分析和三组引用回归式，保留原稿的 62 字段核查、按论文标题分组的交叉验证、插补和入选偏差检验 | 第 7–8 页的 17、9、7 均为预测变量数。完整模型用发布年份减 2020，截距为 0.734157 |
+| 10 下半页–17 | 接入 [#15](https://github.com/Zhang-QianBin/MCM_training1/pull/15) 的第三问双语模块，保留拟合系数、算例、聚类与同规模比较。放大图 10 和图 14 的行名、刻度及标注 | 第 12 页的 2.5 倍仅适用于该次后期验证中只计算漏判和误报的情形 |
+| 18–22 | 展示两种预测模型的拟合方程、图 15、区间回测与敏感性分析，补充稠密模型词元算例及回归关系。第 22 页单列全文结论 | 主预测截至 2025 年，2026 年为部分数据。第 20 页的覆盖率检验包含重新选模 |
+| 23–24 | 以两页备忘录提出一年试点，区分全球预测与校内 GPU 卡时预算，末页致谢并右对齐落款 | 检查季度复核、训练记录、独立评估和算力共享建议是否可执行 |
 
-## 上一版
+## 编辑与复现
 
-原 24 页[英文稿](MCM_Problem_C.pdf)、[排版包](MCM_Problem_C_Source.zip)和[分析包](MCM_Problem_C_Analysis.zip)保留供对照。旧稿的英文、中文及对照排版入口分别为 paper 目录下的 build.py、build_zh.py 和 parallel_legacy.py。
+- [排版源码及运行说明](paper/README.md)和[独立排版包](M2027030/M2027030_Source.zip)均包含生成三份 PDF 所需的图表与缺失统计表。生成 PDF 无需原始赛题数据。
+- [分析复现包](M2027030/M2027030_Analysis.zip)包含五问的脚本与汇总结果。解压后将原题 CSV 放入 `support/data/local/`，按 `support/README.md` 设置环境、运行主程序和补充核验。可在 `support/outputs/review/` 核对拟合系数和敏感性结果。
+- [第四、五问建模笔记](C/README.md)和[五问篇幅与合稿建议](五问篇幅与合稿建议.md)保留供查阅，当前正文以本页顶部的三份 PDF 为准。
+
+## 历史版本
+
+- 合稿前的 25 页版本保留在 [2026_MCM_training](2026_MCM_training/) 目录，可分别查看[英文稿](2026_MCM_training/2026_MCM_training.pdf)、[中英对照稿](2026_MCM_training/2026_MCM_training_Bilingual.pdf)、[中文稿](2026_MCM_training/2026_MCM_training_ZH.pdf)、[排版包](2026_MCM_training/2026_MCM_training_Source.zip)和[分析包](2026_MCM_training/2026_MCM_training_Analysis.zip)。
+- 更早的 24 页[英文稿](MCM_Problem_C.pdf)、[排版包](MCM_Problem_C_Source.zip)和[分析包](MCM_Problem_C_Analysis.zip)保留供对照。

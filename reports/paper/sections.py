@@ -1,11 +1,12 @@
 ﻿"""English submission and a synchronized Chinese reading edition."""
 import re
 import front, part_a1, part_a2, part_c, memo, b_ac, b_cluster
+import q3_revision
 import zh_front, zh_a1, zh_a2, zh_c, zh_memo
 import b_ac_zh, b_cluster_zh
 base_sections=[
- (3,'1. Introduction','1. 引言'),
- (3,'2. Problem Analysis','2. 问题分析'),
+ (3,'1. Question','1. 问题'),
+ (3,'2. Sample','2. 样本'),
  (3,'3. Notation and Assumptions','3. 符号与假设'),
  (3,'4. Data Preparation and Exploration','4. 数据预处理与探索分析'),
  (3,'4.1 Data Audit and Field Coverage','4.1 数据核查与字段覆盖'),
@@ -24,17 +25,19 @@ base_sections=[
  (15,'6.6 Training Compute at Comparable Parameter Counts','6.6 同等参数量下的训练计算量'),
  (16,'6.7 Compute Ratios and Robustness','6.7 计算量比及稳健性检验'),
  (17,'6.8 Architecture and Matched Comparisons','6.8 架构差异与匹配比较'),
- (18,'7. Scale Growth and Training Tokens','7. 规模增长与训练词元'),
- (18,'7.1 Choosing an Annual Growth Model','7.1 年度增长模型的选择'),
- (19,'7.2 Parameter Estimation and Forecasts Through 2030','7.2 参数估计与 2030 年前的预测'),
+ (18,'7. Modeling AI Scale Growth and Training Tokens','7. AI 模型规模增长与训练词元估计'),
+ (18,'7.1 Time Series and Model Selection','7.1 年度序列构建与模型选择'),
+ (19,'7.2 Fitted Models and Forecasts Through 2030','7.2 拟合方程与 2026–2030 年预测'),
  (20,'7.3 Diagnostics, Interval Coverage and Sensitivity','7.3 诊断、区间覆盖率与敏感性'),
  (21,'7.4 Token Estimates for Dense Transformers','7.4 稠密 Transformer 的词元估计'),
  (22,'7.5 Scaling Relationships and Family Effects','7.5 规模关系与模型系列的影响'),
  (22,'8. Model Evaluation and Conclusions','8. 模型评价与结论'),
- (23,'9. Memorandum to the University Research Office','9. 致高校科研管理部门的备忘录'),
+ (23,'9. Memorandum','9. 备忘录'),
  (25,'References','参考文献'),
- (26,'Appendix. Disclosure of AI Use','附录　AI 使用披露')]
-sections=base_sections[:7]+[(6,'4.4 Scale and Weight Access','4.4 规模与权重开放状态')]+base_sections[7:11]+[(10,'5.4 Selection and Citation Bias','5.4 样本选择与引用偏差')]+base_sections[11:]
+ (26,'Report on Use of AI','AI 使用报告')]
+questions = {base_sections[j]: q for q, j in enumerate((3, 7, 11, 20, 27), 1)}
+overview=(3,'1–3. Research Overview','1–3. 研究概览')
+sections=[overview]+base_sections[3:7]+[(6,'4.4 Scale and Weight Access','4.4 规模与权重开放状态')]+base_sections[7:11]+[(10,'5.4 Selection and Citation Bias','5.4 样本选择与引用偏差')]+base_sections[11:]
 def page_text(zh):
     A=zh_a1.pages if zh else part_a1.pages
     B=zh_a2.pages if zh else part_a2.pages
@@ -49,20 +52,23 @@ def page_text(zh):
     pages[1]=data.summary
     def T(en,cn):return cn if zh else en
     def G(fig,en,cn,cap=None):return ('fig',fig[1],cap or fig[2],T(en,cn))
-    def intro(i,e,z):return ('p','<b>'+H(i)[1]+T('.','。')+'</b> '+T(e,z))
+    def intro(i, en, cn):
+        return '<b>'+H(i)[1]+T('. ','。')+'</b>'+T(en,cn)
     pages[3]=[
-     intro(0,'Should universities use model scale or open weights to set research budgets? We examine 1,102 notable releases in the Epoch AI catalog [R1].',
-     '高校应如何使用模型规模和权重开放信息分配科研预算？我们分析题给 Epoch AI 目录 [R1] 的 1,102 个知名模型。'),
-     intro(1,'Selection reflects performance, use, citations, cost and historical or editorial interest. We examine disclosure before comparing models and forecasting annual medians.',
-     '模型按性能、使用、引用、成本、历史价值或编辑判断入选。先核查披露情况，再比较模型并预测年度中位数。'),
-     intro(2,'P is total parameters, C training FLOP and t release year. We retain source estimates, distinguish unknown access and assume future cohorts remain comparable.',
-     'P 为总参数量，C 为训练计算量（FLOP），t 为发布年份。保留原有估计，开放状态未知单列，预测假设未来样本与既往具有可比性。'),
-     H(3),H(4),
+     ('section',overview[1+zh]),
+     ('p',T(' ','　').join([
+        intro(0,'How should universities allocate compute?','高校如何分配算力？'),
+        intro(1,'The 1,102 Epoch AI models [R1] were selected for performance, use, citations, cost, historical value or editorial interest.',
+          'Epoch AI [R1] 按性能、使用、引用、成本、历史价值或编辑判断收录 1,102 个模型。'),
+        T('<br/>','')+intro(2,'P is parameter count, C training compute in FLOP and t release year. We keep estimates, flag unknown access and assume comparable future cohorts.',
+          'P 为参数量，C 为训练计算量（FLOP），t 为发布年份。保留估计值，开放状态未知单列，假设未来样本可比。')])),
+     ('roadmap',),
+     ('paired_head',H(3)[1],H(4)[1]),
      ('atlas',),
-     P('Figure 1. Missing counts and percentages by period (1950–99 to 2022–26). Darker cells indicate higher rates. Paired fields share a missingness pattern. The last three columns give Cramér’s V = √(χ²/n) by era, institution and weight access among known cases. A dash denotes no variation.',
-       '图 1. 缺失数、总体和各时期缺失率（1950–1999 至 2022–2026 年，颜色越深缺失率越高）。同一行的字段缺失位置相同。末三列为年代、机构和权重状态已知样本的 Cramér’s V = √(χ²/n)，横线表示缺失指示量无变异。'),
-     P('Of 62 fields, 42 have gaps. The other 20 are complete in every period. They cover model name, date, year, counts of institutions, domains and tasks, industry, academic and multinational flags, eight domain flags, selection criteria, frontier status and fine-tuning.',
-       '62 个字段中 42 个存在缺失，其余 20 个各期均完整，包括模型名、日期、年份、机构数、领域数、任务数、企业参与、学术参与、跨国标记、八个领域标记、入选依据、前沿与微调标记。')]
+     P('Figure 1. Missing counts and percentages, 1950–2026. Darker cells indicate higher rates. Paired fields share gaps. The last columns give Cramér’s V = √(χ²/n) by era, institution and weight access for known groups. A dash denotes no variation.',
+       '图 1. 缺失数及总体、分期缺失率（1950–2026 年）。颜色越深缺失率越高，同一行字段缺失位置相同。末三列为年代、机构和权重状态已知样本的 Cramér’s V = √(χ²/n)，横线表示无变异。'),
+     P('Of 62 fields, 42 have gaps. The 20 complete fields cover name, date, year, institution, domain and task counts, industry, academic and multinational flags, eight domain flags, selection criteria, frontier status and fine-tuning.',
+       '62 个字段中 42 个有缺失。完整的 20 个包括名称、日期、年份，机构、领域和任务数，产学参与及跨国标记、八个领域标记、入选依据、前沿及微调标记。')]
     a1=A[0][2]
     counts=[['0.122 [0.082, 0.183]','1.460 [1.073, 1.989]'],['0.300 [0.222, 0.405]','1.574 [1.176, 2.107]'],['0.618 [0.463, 0.825]','2.971 [2.250, 3.925]']]
     tbl1=[T(['Field','Year U p','Org. χ² p','Access χ² p','Open OR [95% CI]','Group I OR [95% CI]'],['字段','年份 U p','机构 χ² p','权重 χ² p','开放 OR [95% 区间]','I 组 OR [95% 区间]'])]
@@ -72,15 +78,15 @@ def page_text(zh):
     tbl2[3][0]=T('C. MICE','C. 链式插补')
     tbl2.insert(4,['C + O, U','1,102','19.909 (4.209)','8.621 (2.228)','1,102','3.032','0.5480','0.9284'])
     pages[4]=[H(5),
-     P('Dates agree with years (July 1950 to November 2026). No rows or model names repeat. We retain distinct versions such as PointNet and PointNet++. For missingness M, let I denote industry participation without academia, O open weights, U unknown access and F frontier status.',
-       '发布日期（1950 年 7 月至 2026 年 11 月）与年份一致，无重复行或同名模型。PointNet 与 PointNet++ 等不同版本均保留。M 表示缺失，I 表示有产业无学术参与，O 为权重开放，U 为权重状态未知，F 为前沿标签。'),
+     P('Release dates agree with recorded years (July 1950 to November 2026). No rows or names repeat. We keep distinct versions such as PointNet and PointNet++. For each core field, M marks a missing value. We model its odds using decades since 2020, industry without academia (I), open or unknown access (O or U, relative to verified non-open weights) and frontier status (F).',
+       '发布日期（1950 年 7 月至 2026 年 11 月）与年份一致，无重复行或同名模型，保留 PointNet 和 PointNet++ 等不同版本。M 表示核心字段缺失。模型纳入距 2020 年的十年数、有产业无学术参与（I）、权重开放或未知（O、U，以已知未开放为参照）和前沿标记（F）。'),
      ('eq','logit Pr(M = 1) = α + β<sub>1</sub>(t − 2020)/10 + β<sub>2</sub>I + β<sub>3</sub>O + β<sub>4</sub>U + β<sub>5</sub>F'),
      ('table',[.11,.117,.119,.14,.25,.264],tbl1,T('Table 1. Unadjusted Mann–Whitney and chi-square tests and adjusted odds ratios for missing data. Open weights are compared with verified non-open weights and I with all other records.',
      '表 1. 缺失的未调整 Mann–Whitney 和卡方检验及调整后比值比。开放组对比已知未开放组，I 组对比其余全部记录。')),
-     P('For the three core fields the tests argue against completely random missingness. A blank can reflect an inapplicable field, non-disclosure or an unavailable estimate. Observed associations cannot distinguish missing at random from nonrandom reporting. Citation gaps rise from 20/234 in 2018–21 to 341/523 in 2022–26, including all 103 releases in 2026. The p-values 0.418 and 0.805 test only the linear year term and the unadjusted frontier comparison, respectively.',
-     '三项核心指标的结果不支持完全随机缺失。空白可能表示不适用、未披露或无法估计，观测关联无法区分随机缺失与非随机缺失。引用缺失由 2018–2021 年的 20/234 升至 2022–2026 年的 341/523，2026 年 103 条全部缺失。p = 0.418 仅检验线性年份项，p = 0.805 来自前沿标签的未调整比较。'),
-     P('Adding max(t − 2022, 0) to the citation missingness model lowers AIC from 1399.91 to 949.06. The odds ratio for I falls to 1.090 [0.769, 1.543], or 1.20 and 1.13 with 2020 and 2021 knots. A persistent industry gap is therefore uncertain.',
-      '在引用缺失模型中加入 max(t − 2022, 0)，AIC 从 1399.91 降至 949.06，I 组比值比降至 1.090 [0.769, 1.543]。折点换成 2020 或 2021 年为 1.20 和 1.13，产业组是否持续存在额外缺失仍不确定。'),
+     P('Open models have 87.8% lower adjusted odds of missing P and 70.0% lower odds of missing C. In table order, the remaining odds ratios are 1.315, 1.276 and 0.936 per decade, 1.951, 3.579 and 0.387 for U, and 0.411, 0.037 and 0.960 for F. These associations argue against completely random missingness. They cannot distinguish missing at random from nonrandom reporting.',
+       '开放组 P 和 C 缺失的调整后比值分别降低 87.8% 和 70.0%。按表中行序，每十年的比值比分别为 1.315、1.276、0.936，U 为 1.951、3.579、0.387，F 为 0.411、0.037、0.960。这些关联不支持完全随机缺失，也无法区分随机缺失和非随机缺失。'),
+     P('Citation gaps rise from 20/234 in 2018–21 to 341/523 in 2022–26, including all 103 releases in 2026. Adding max(t − 2022, 0) lowers AIC from 1399.91 to 949.06. The industry odds ratio falls from 2.971 to 1.090 [0.769, 1.543], or to 1.20 and 1.13 with 2020 and 2021 knots. The apparent gap depends on the time trend.',
+       '引用缺失由 2018–2021 年的 20/234 升至 2022–2026 年的 341/523，2026 年 103 条全部缺失。加入 max(t − 2022, 0) 后 AIC 从 1399.91 降至 949.06，I 组比值比由 2.971 降至 1.090 [0.769, 1.543]。折点换成 2020 或 2021 年为 1.20 和 1.13，可见组间差异取决于时间趋势设定。'),
      P('<b>Outliers.</b> We check base-10 logs of P, C, cost and (citations + 1) against 1.5 IQR fences and flag absolute modified z-scores above 3.5. The union flags 19 low P values, 19 low C values and three zero citations across 31 models. We retain credible historical extremes including Samuel Neural Checkers (16 parameters) and GNN (30).',
       '<b>异常值。</b>对 P、C、成本及（引用次数 + 1）取常用对数。超出 1.5 倍四分位距界限或修正 z 分数绝对值大于 3.5 即标记。31 个模型共 41 处，参数量和算力偏低各 19 处，另有三处零引用。保留合理的历史极值，如 Samuel Neural Checkers（16 个参数）和 GNN（30 个参数）。'),
      P('<b>Treatments.</b> A uses available cases. B fills missing log values with medians by era and grouped domain, falling back to era then global medians. C averages five chained-equation imputations cell by cell (15 iterations, seed 2027) using the other targets, year, field, affiliation, frontier flag and log dataset size. We repeat C with O and U. D predicts either missing log scale from the other by linear regression.',
@@ -90,11 +96,11 @@ def page_text(zh):
      P('The slope changes from 0.6257 (484 observations) to 0.5348 or 0.5480 (976). With a fixed design, averaging completed logs gives the mean fitted slope. Changes in sample and predictors matter. We use A to avoid imposing a scale relation and pool inference separately in Section 5.3.',
      '斜率从 0.6257（484 条）变为 0.5348 或 0.5480（976 条）。固定样本与设计矩阵时，对数逐格平均后拟合的斜率等于各次斜率均值。样本和预测变量会影响结果。主分析采用 A 以避免人为引入规模关系，合并推断见第 5.3 节。')]
     pages[5]=[H(6),A[3][1],
-     P('Arithmetic means for the four scale and influence measures are 7.90 to 3,204 times their medians. Taking logarithms reduces skewness from 5.01–14.47 to between −1.24 and −0.03 and makes multiplicative changes additive. Adding one retains zero citations.',
-      '规模和影响力的四项指标均值达到中位数的 7.90 至 3,204 倍。对数变换使偏度从 5.01 至 14.47 变为 −1.24 至 −0.03，并将倍数变化转为加法变化。引用次数加一保留零值。'),
+     P('Across the four scale and influence measures, a few large values pull means to 7.90–3,204 times their medians. Base-10 logs reduce skewness from 5.01–14.47 to between −1.24 and −0.03 and turn ratios into differences. Adding one to citations retains zero counts.',
+       '少数极端大值使四项规模与影响力指标的均值达到中位数的 7.90 至 3,204 倍。常用对数将偏度从 5.01 至 14.47 降至 −1.24 至 −0.03，并将倍数关系转化为差值。引用次数加一可保留零值。'),
      A[3][2],
-     P('Releases accelerate after 2012. From 2010 onward the observed model-level slope implies 4.22-fold annual growth. Compute reaches 9.4 × 10<super>26</super> FLOP. The 2026 count covers only part of the year. This fit gives every reporting model equal weight. Section 7 instead gives each observed year one median, so years with many releases no longer dominate the trend.',
-      '2012 年后发布增多。按 2010 年以来模型层面的拟合斜率，训练计算量平均每年变为原来的 4.22 倍，单模型最高达 9.4 × 10<super>26</super> FLOP。2026 年发布数仅覆盖部分月份。此处每个有记录的模型权重相同。第 7 节每个有效年份仅取一个中位数，可避免发布较多的年份主导趋势。'),
+     P('Releases grew faster after 2012. The model-level trend since 2010 implies a 4.22-fold annual increase in training compute, with a maximum of 9.4 × 10<super>26</super> FLOP. The 2026 count is partial. Years with more releases carry more weight in this fit. Section 7 gives each observed year one median to avoid this imbalance.',
+       '2012 年后发布增多。按 2010 年以来模型层面的拟合趋势，训练计算量平均每年变为原来的 4.22 倍，单模型最高达 9.4 × 10<super>26</super> FLOP。2026 年仅覆盖部分月份。此处发布较多的年份权重更高，第 7 节每个有效年份取一个中位数以避免这种失衡。'),
      G(A[3][4],'Figure 3. Primary domains (A) and sector participation (B). Counts in parentheses include all releases within each period, including those with unknown affiliation.',
        '图 3. 主要领域（A）与机构参与构成（B）。括号内为各期全部记录数，包含机构类型未知的记录。'),A[3][5]]
     pages[6]=[('head',T('4.4 Scale and Weight Access','4.4 规模与权重开放状态')),
@@ -106,62 +112,46 @@ def page_text(zh):
       '参数量与计算量的对数相关系数为 0.922。两组均有记录的 26 个年份内，前沿组算力中位数每年均较高。合并各年后次序反转，94 个前沿模型为 1.81 × 10<super>19</super> FLOP，387 个其他模型为 4.21 × 10<super>21</super> FLOP。两组发布年份中位数分别为 2014 和 2022 年，因此第 6.1 节控制发布年份。'),
      G(A[4][3],'Figure 5. Recorded scale and citations by weight access. Boxes span the middle 50%.',
        '图 5. 按权重开放状态比较规模与引用。箱体覆盖中间 50% 的观测。'),A[4][5],
-     P('Of 1,102 models, 350 are open, 498 non-open and 254 unknown. Open models have higher observed medians but a lower 95th percentile of compute (6.87 × 10<super>24</super> versus 2.58 × 10<super>25</super> FLOP). Parameter missingness also differs (9.4% versus 44.8%). Section 6.6 compares similarly sized models conditional on year, domain and affiliation.',
+     P('Of 1,102 models, 350 have open weights, 498 have non-open weights and 254 lack this information. Open models have higher observed medians, yet their 95th percentile of compute is lower (6.87 × 10<super>24</super> versus 2.58 × 10<super>25</super> FLOP). Missing parameter rates differ too (9.4% versus 44.8%). Section 6.6 compares models of similar size after adjusting for year, domain and affiliation.',
        '1,102 个模型中，350 个权重开放，498 个未开放，254 个未知。开放组各项观测中位数较高，但计算量第 95 百分位较低（6.87 × 10<super>24</super> 与 2.58 × 10<super>25</super> FLOP）。参数量缺失率也有差异（9.4% 与 44.8%）。第 6.6 节控制年份、领域和机构后比较同规模模型。')]
     for j,g in enumerate(B):pages[7+j]=([H(7)] if j==0 else [])+[H(8+j)]+g[1:]
     for j,g in enumerate(ac.a+cl.b+ac.c):pages[10+j]=([H(11)] if j==0 else [])+[H(12+j)]+g[1:]
     for j,g in enumerate(C):pages[18+j]=([H(20)] if j==0 else [])+[H(21+j)]+g[1:]
-    pages[22]+= [H(26),P('Our strongest check is agreement across validation designs. Compute and year rank frontier cases well even when related releases stay together. The estimated saving for open weights is much less stable. At 100 billion parameters its direction reverses when known partial activation is excluded. Because disclosure and architecture vary together, we recommend measuring actual compute and active counts before comparing efficiency. The wide forecast bands support flexible funding commitments.',
-    '不同验证设计下的一致结果最有说服力。即使将同系列模型放在同一折，计算量和年份仍能较好识别前沿模型。权重开放能否节省计算量则不够稳健。排除已知部分激活的模型后，千亿参数处的估计方向反转。鉴于披露状况和架构相互关联，建议先测量实际计算量与活跃参数量再比较效率。预测区间较宽，预算分配应保留弹性。')]
+    pages[22].extend([
+        ('conclusion', H(26)[1]),
+        P('Compute and release year helped identify frontier models, while the apparent saving from open weights at 100 billion parameters reversed when we excluded models with partial activation.',
+          '训练计算量和发布年份有助于识别前沿模型，而千亿参数处开放组的计算量优势在剔除仅激活部分参数的模型后发生反转。'),
+        P('Citation comparisons depend on which models enter the catalog, and two models with similar historical errors gave forecasts of 2030 training compute that differed by a factor of 6.77.',
+          '引用量比较受样本入选条件影响，历史误差相近的两种预测模型对 2030 年训练计算量的预测值之比达 6.77。'),
+        P('<b>Universities should assess capability independently, base purchases on campus GPU-hour demand and test the budget against both forecasts.</b>',
+          '<b>高校应独立评估模型能力，按校内 GPU 卡时需求安排采购，并用两种预测情景检验预算能否满足需求。</b>')
+    ])
     pages[23]=[H(27)]+M[0]
-    pages[24]=[('head','政策备忘录（续）' if zh else 'Memorandum to the University Research Office (Continued)')]+M[1]
+    pages[24]=[('head','备忘录（续）' if zh else 'Memorandum (Continued)')]+M[1]
     pages[26]=data.disclosure
     pages[12].insert(4,P('Pairing the two ranking models by split gives an AP gain for compute and year of 0.063 to 0.127, with median 0.094. The choice depends on review costs. If a missed case costs L and an unnecessary review costs r, the temporal test gives losses of 2L + 5r for the full model and 10r for the simpler model. At this threshold the simpler model has lower loss when L exceeds 2.5r. This is a retrospective comparison on ten positives.',
     '按相同划分逐次比较，仅用计算量和年份的模型比完整模型的 AP 高 0.063 至 0.127，中位差为 0.094。若漏掉一个前沿模型的代价为 L，一次误报复核的代价为 r，时间留出测试中完整模型的损失为 2L + 5r，简化模型为 10r。在此阈值下，L 大于 2.5r 时简化模型损失更小。这一比较来自仅含十个正例的历史样本。'))
     pages[17].insert(-1,P('Halving the log-band width reduces the largest within-cell parameter ratio from 1.98 to 1.38. It also drops 59 of the 143 matched observations. The narrower comparison improves size balance while losing just over two fifths of the matched sample. Its interval still spans substantial compute savings and substantial increases.',
     '对数分档宽度减半后，同一单元内的最大参数量比从 1.98 降至 1.38，同时 143 个匹配样本中有 59 个退出。更窄的区间改善了规模平衡，却损失了约四成匹配样本。其区间仍同时覆盖大幅节省与大幅增加计算量的情形。'))
     # Citations: keep the full specification and separate checks for sample and time.
-    ix=T('Industry without academia','有产业无学术参与')
-    for number,index in [(7,5),(9,4)]:
-        a=pages[number][index]
-        rows=[list(row) for row in a[2]]
-        rows[-1][0]=ix
-        pages[number][index]=('table',a[1],rows,a[3])
-    pages[7][4]=P('G and D encode institution and primary domain. The reference groups are academia without industry, language and verified non-open weights. The 17-predictor model has in-sample R<super>2</super> = 0.3655, adjusted R<super>2</super> = 0.3293 and log-scale RMSE = 0.8187.',
-      'G 和 D 分别为机构与主要领域指示变量，参照组为有学术无产业参与、语言和已知权重未开放。17 个预测变量的完整模型样本内 R<super>2</super> 为 0.3655，调整 R<super>2</super> 为 0.3293，对数尺度 RMSE 为 0.8187。')
-    pages[7][6]=P('At fixed covariates, multiplying compute by ten multiplies the fitted geometric mean of citations plus one by 10<super>0.1082</super> = 1.28. The ratios are 3.11 for open weights, 3.09 for frontier status and 2.27 for industry without academia. These estimates assume a linear year effect in the selected sample. Section 5.4 tests both assumptions.',
-      '固定其他变量时，计算量增至十倍，引用次数加一的拟合几何均值变为 10<super>0.1082</super> = 1.28 倍。权重开放、前沿标签和有产业无学术参与的相应倍数为 3.11、3.09 和 2.27。估计取决于线性年份项与入选样本，第 5.4 节分别检验两者。')
-    pages[7].insert(7,P('Relative to language, the vision, multimodal and image generation coefficients are 0.6510, 0.5304 and 0.7127 (HC3 p &lt; 0.01). The 316 models share 299 paper titles. Clustering by title with a finite-sample correction (CR1) changes the open-weight standard error from 0.1105 to 0.1118.',
-      '以语言为参照，视觉、多模态和图像生成系数分别为 0.6510、0.5304 和 0.7127（HC3 检验 p 均小于 0.01）。316 个模型对应 299 个文献标题。按标题聚类并作有限样本修正（CR1）后，权重开放系数标准误从 0.1105 变为 0.1118。'))
-    q=pages[8]
-    q[2]=P('We compare stepwise OLS (enter at p &lt; 0.05, remove at p &gt; 0.10), greedy AIC and BIC selection and Lasso [R5]. AIC and BIC penalize twice the negative log likelihood by 2k and k ln(n) for k coefficients. Lasso penalizes the sum of absolute slopes. We compare the minimum-error penalty with the largest penalty within one standard error of that minimum.',
-     '比较逐步 OLS（p 小于 0.05 时进入，大于 0.10 时移除）、贪心 AIC、BIC 筛选及 Lasso [R5]。AIC 与 BIC 在负二倍对数似然上加 2k 和 k ln(n)，k 为系数个数。Lasso 惩罚斜率绝对值之和。比较最小误差惩罚与误差在最小值一个标准误内的最大惩罚。')
-    q[3]=G(q[3],'Figure 7. (A) Tenfold mean squared error by paper title (±1 SE). (B) Coefficient paths on standardized predictors in the full sample.',
-     '图 7. （A）按文献标题分组的十折均方误差及上下一个标准误。（B）全样本标准化预测变量的系数路径。')
-    t=q[4]
-    rows=[r[:2]+[v]+r[2:] for r,v in zip(t[2],['R<super>2</super>','0.3655','0.3551','0.3366','0.3543'])]
-    rows[-1][0]=T('Row CV, min.','按行，最小误差')
-    rows.append([T('Title CV, min.','按标题，最小误差'),'12','0.3577','0.3323','0.8237','800.18','849.00','2.40'])
-    q[4]=('table',[.230,.072,.095,.143,.12,.11,.11,.12],rows,T('Table 6. In-sample OLS refits (316 records). Both Lasso splits select the same seven variables under the one-standard-error rule (1SE).',
-     '表 6. 同一批 316 条记录的 OLS 样本内重拟合结果。两种分折下 Lasso 的一个标准误规则（1SE）均选中相同的七项。'))
-    q[5:]=[P('Of 15 shared titles, 14 crossed folds under the original row split. All models sharing a title have the same citation count. We shuffled the 299 distinct titles in first-appearance order (seed 2027), split them into ten folds and standardized predictors inside each training fold. No title crossed folds. The minimum-error model grew from 10 to 12 variables (λ = 0.0241).',
-     '15 个重复标题中原有 14 个跨折，同标题的引用次数相同。按首次出现顺序取出 299 个标题，打乱（种子 2027）后分十折，仅在训练折内标准化。新划分无标题跨折，最小误差方案从 10 项增至 12 项（λ = 0.0241）。'),
-     P('The 1SE model (λ = 0.0778) retains open and unknown access, frontier status, industry without academia, vision, multimodal and image generation. The 12-variable model adds compute, other or government affiliation, games, speech and other domains. Stepwise selection and AIC add just the two scale measures to the seven. This nine-variable summary minimizes AIC and retains both scales. Because it drops year and changes reference groups, we interpret the full model. Selection results are exploratory.',
-     '1SE 模型（λ = 0.0778）保留权重开放与未知、前沿标签、有产业无学术参与、视觉、多模态及图像生成。12 项方案还包括算力、其他或政府机构、游戏、语音和其他领域。逐步法与 AIC 在七项上增加两个规模变量。九项方案 AIC 最低且保留两种规模，适合作简要概括，但省去年份且改变参照组，故用完整模型解释。变量筛选仅作探索。')]
     q=pages[9]
-    q[1]=P('We refit the full regression after 2015 (272 records, seven with unknown access). R<super>2</super> rises to 0.4132 and RMSE falls to 0.7410. The compute coefficient rises to 0.2244 [0.1192, 0.3297]. The adjusted open-weight ratio rises from 3.11 to 4.04 [2.53, 6.44]. The later-year coefficient of −0.2305 implies a factor of 0.588 per year, consistent with shorter citation exposure. The samples overlap, so this comparison alone cannot establish a change of slope.',
-      '在 2015 年之后的 272 条记录上重拟合完整回归（其中权重未知 7 条），R<super>2</super> 升至 0.4132，RMSE 降至 0.7410，计算量系数升至 0.2244 [0.1192, 0.3297]。开放权重的调整后倍数从 3.11 升至 4.04 [2.53, 6.44]。年份系数 −0.2305 表示晚发布一年，拟合几何均值为原来的 0.588 倍，与引用累积时间较短一致。样本重叠，单凭这项比较无法判定斜率改变。')
-    q[2:4]=[P('For the 1,102 records, we fit the same regression separately in 20 completed datasets, using scheme C with O and U (seed 2027). A second set adds max(t − 2022, 0) only to the imputation equations. Rubin’s rules [R2] combine mean HC3 variance W with between-imputation variance B, using V for total variance and ν for approximate t degrees of freedom.',
-     '对 1,102 条记录按包含 O、U 的方案 C 插补 20 次（种子 2027），逐次拟合同一回归。第二组仅在插补方程中增加 max(t − 2022, 0)。按 Rubin 规则 [R2] 合并平均 HC3 方差 W 与插补间方差 B，得到总方差 V 和近似 t 检验自由度 ν。'),q[2]]
-    r=q[4][2]
+    q[1]=P('Among 272 releases after 2015, seven have unknown weight access. Refitting the full model raises R<super>2</super> to 0.4132 and lowers RMSE to 0.7410. The compute slope more than doubles to 0.2244 [0.1192, 0.3297], while the open-weight ratio rises from 3.11 to 4.04 [2.53, 6.44]. The samples overlap, so a change in slopes would require a formal interaction test. Each later release year multiplies the fitted geometric mean of citations plus one by 0.588, consistent with less time to accrue citations.',
+       '2015 年后的 272 条记录中有 7 条权重状态未知。重拟合完整模型后 R<super>2</super> 升至 0.4132，RMSE 降至 0.7410。计算量系数增至原来的两倍多，达到 0.2244 [0.1192, 0.3297]。开放权重的调整后倍数从 3.11 升至 4.04 [2.53, 6.44]。两个样本重叠，判定斜率是否变化还需检验交互项。晚发布一年，引用次数加一的拟合几何均值为原来的 0.588 倍，与引用累积时间较短一致。')
+    q[2:4] = [
+        P('We fit the same model to each of 20 completed datasets of 1,102 records (seed 2027). Both imputation models use the predictors in Section 4.2 plus O and U. The second adds max(t − 2022, 0) to the imputation step alone. Rubin’s rules [R2] combine the mean HC3 variance W and the between-imputation variance B to estimate total variance V and approximate t degrees of freedom ν.',
+          '对 1,102 条记录，分别在 20 份插补数据上拟合同一模型（种子 2027）。两种插补方案均在第 4.2 节的辅助变量中加入 O 与 U，第二种仅在插补阶段加入 max(t − 2022, 0)。用 Rubin 法则 [R2] 合并平均 HC3 方差 W 和插补间方差 B，得到总方差 V 和近似 t 自由度 ν。'),
+        q[2],
+    ]
+    r=[list(row) for row in q[4][2]]
     r[0]=T(['Predictor','Full (316)','After 2015 (272)','MI, linear','MI, 2022 knot'],['变量','全样本 (316)','2015 年后 (272)','线性插补','2022 折点插补'])
-    r[-1][0]=T('Group I','I 组')
+    r[-1][0]=T('Industry (G<sub>1</sub>)','产业组 (G<sub>1</sub>)')
+    header=r[0]
     r=[a+[b] for a,b in zip(r[1:],['−0.1316 (.0243)','0.0533 (.1984)','0.0039 (.6690)','0.4221 (&lt;.001)','0.6899 (&lt;.001)','0.1105 (.2491)'])]
     r=[[c.replace('(0.','(.').replace('(&lt;0.','(&lt;.') for c in a] for a in r]
-    q[4]=('table',[.178,.20,.208,.204,.21],[q[4][2][0]]+r,T('Table 7. (A) Coefficients (p-values). The first two columns use HC3. Both multiple imputation (MI) columns use pooled tests and the same linear-year outcome model.',
-     '表 7. （A）系数及括号内的 p 值。前两列采用 HC3，后两列为多重插补的合并检验，结果模型均含线性年份项。'))
-    q[6:]=[P('For open weights, the pooled 95% interval moves from [0.227, 0.562] to [0.259, 0.585]. For group I it moves from [0.0002, 0.379] to [−0.078, 0.299]. The compute interval now crosses zero [−0.029, 0.136]. With all 2026 citations missing, both imputations extrapolate from earlier years. Across seeds 2027, 2028 and 2029 only open weights among these three variables retain positive intervals in both specifications.',
-     '开放权重的合并 95% 区间由 [0.227, 0.562] 变为 [0.259, 0.585]。I 组由 [0.0002, 0.379] 变为 [−0.078, 0.299]，计算量的区间也跨过零 [−0.029, 0.136]。2026 年引用全部缺失，两种插补均须从早年外推。使用种子 2027、2028 和 2029 重复计算，在这三项变量中，仅权重开放在两种设定下的区间始终高于零。')]
+    q[4]=('table',[.178,.20,.208,.204,.21],[header]+r,T('Table 7. (A) Six of 17 slopes with p-values. The first two fits use HC3. Both multiple imputation (MI) columns pool tests for the same outcome model with a linear year term.',
+     '表 7. （A）从 17 个斜率中选列 6 项及括号内的 p 值。前两列采用 HC3，后两列为多重插补的合并检验，结果模型均含线性年份项。'))
+    q[6:]=[P('For open weights, the pooled 95% interval moves from [0.227, 0.562] to [0.259, 0.585]. For G<sub>1</sub> it moves from [0.0002, 0.379] to [−0.078, 0.299]. The compute interval now crosses zero [−0.029, 0.136]. With all 2026 citations missing, both imputations extrapolate from earlier years. Across seeds 2027–29, only open weights among these three variables retain positive intervals under both specifications. Even with linear imputation, the industry p-value varies from 0.0498 to 0.0697.',
+     '开放权重的合并 95% 区间由 [0.227, 0.562] 变为 [0.259, 0.585]。I 组由 [0.0002, 0.379] 变为 [−0.078, 0.299]，计算量的区间也跨过零 [−0.029, 0.136]。2026 年引用全部缺失，两种插补均须从早年外推。使用种子 2027、2028 和 2029 重复计算，在这三项变量中，仅权重开放在两种设定下的区间始终高于零。仅看线性插补，产业组 p 值也在 0.0498 至 0.0697 之间波动。')]
     g=pages[10]
     comp=[T(['Specification','n','Open ratio [95% CI]','Frontier ratio','Frontier p'],['设定','n','开放倍数 [95% 区间]','前沿倍数','前沿 p 值']),
        [T('Linear year','线性年份'),'316','3.11 [1.88, 5.13]','3.09','0.0022'],
@@ -171,8 +161,8 @@ def page_text(zh):
     pages[10]=[('head',T('5.4 Selection and Citation Bias','5.4 样本选择与引用偏差')),
      ('table',[.355,.07,.253,.171,.151],comp,T('Table 7. (B) Adjusted geometric mean ratios for citations plus one, with HC3 inference.',
       '表 7. （B）引用次数加一的调整后几何均值比，采用 HC3 推断。')),
-     P('Adding max(t − 2015, 0) on the same 316 cases reduces AIC from 806.33 to 772.45. The high-citation tag applies to 297 of 1,102 releases and 114 of 316 regression cases. For 45 of the latter it is the sole criterion. Excluding them tests selection sensitivity. It cannot remove selection bias. The open-weight association stays positive while frontier estimates depend on timing and inclusion. Of the 44 unknown-access cases, 37 carry this tag. Their fitted ratio falls from 10.77 to 0.98 after exclusion, leaving just seven cases. Compare citations within cohorts and fields alongside reuse, deployment and capability per FLOP.',
-      '在相同的 316 条记录上加入 max(t − 2015, 0)，AIC 从 806.33 降至 772.45。全库 1,102 条中有 297 条含高引标签。回归样本中有 114 条，其中 45 条仅因此入选。剔除检验能衡量选择敏感性，无法消除选择偏差。权重开放仍呈正关联，前沿估计依赖年份和入选条件。44 条未知权重记录中 37 条带有高引标签，剔除后仅余 7 条，相对未开放组的倍数由 10.77 降至 0.98。应在同年同领域比较引用，结合复用、部署及单位算力表现评价。'),
+     P('Adding max(t − 2015, 0) lowers AIC from 806.33 to 772.45. High citations helped select 297 of 1,102 releases and 114 of our 316, including 45 selected on citations alone. Excluding all 114 leaves a positive open-weight association but reverses the frontier estimate. It removes 37 of 44 unknown-access cases, reducing their ratio from 10.77 to 0.98. This check cannot eliminate selection bias. Compare citations within cohorts and fields alongside reuse, deployment and capability per FLOP.',
+       '加入 max(t − 2015, 0) 后 AIC 从 806.33 降至 772.45。1,102 条中 297 条因高引入选，316 条样本中有 114 条，其中 45 条仅因高引入选。剔除 114 条后，开放权重仍呈正关联，前沿估计方向反转。44 条权重未知记录中有 37 条被剔除，该组倍数从 10.77 降至 0.98。这项检验无法消除选择偏差。应在同年同领域比较引用，结合复用、部署及单位算力表现评价。'),
      g[0],g[1],
      P('Of 1,102 releases, 124 are frontier [R1]. Positive P and C leave 481 records (94 frontier). Requiring year, domain and institution leaves 466 (86), then known weight status leaves 401 (44) in 2005–26. We exclude label-informed imputations to prevent leakage.',
        '1,102 条中 124 条为前沿 [R1]。P、C 为正且有记录者 481 条（前沿 94 条）。要求年份、领域与机构类型已知后剩 466 条（86 条），再限定权重已知得 2005–2026 年 401 条（44 条）。排除使用标签的插补以防泄漏。'),
@@ -220,15 +210,15 @@ def page_text(zh):
        '对数分档宽度减半后，单元内最大参数量比从 1.98 降至 1.38，同时损失 59 条。严格限定权重与代码后只有 15 个开放与 17 个未开放模型。每次剔除一个匹配单元，比值范围为 0.664–2.189，主匹配为 0.942–1.228。仅含 12 个单元的严格匹配只作探索。')
     # Changes in available cohorts can affect both model choice and the target median.
     pages[18].append(P('The two best compute models differ by just 0.027 in log MAE, yet their 2030 forecasts differ by a factor of 6.77. To test whether this choice depends on an early year, we remove each of the 25 observed years through 2015 in turn, holding all 50 evaluation targets fixed. The segmented model wins 21 times and the random walk three times. Only omitting 2008 selects the ten-year trend.',
-      '两个最佳算力模型的对数 MAE 仅差 0.027，2030 年预测却相差 6.77 倍。为检验选模是否依赖早期某一年，依次剔除截至 2015 年有算力记录的 25 个年份，保持 50 个评价目标不变。分段趋势胜出 21 次，随机游走 3 次，仅略去 2008 年时选中近十年趋势。'))
-    pages[19][7]=G(pages[19][7],'Figure 15. Annual medians and nominal 95% forecast bands for parameters (A) and compute (B). Counts exclude missing values. Diamonds mark partial 2026 observations.',
-       '图 15. 总参数量（A）和训练计算量（B）的年度中位数及名义 95% 预测区间。下方列出各年有效观测数，菱形表示 2026 年部分观测。',286)
+      '计算量预测误差最小的两种模型，对数 MAE 仅差 0.027，2030 年预测值之比却达 6.77。为检验选模是否依赖早期某一年，依次剔除截至 2015 年有算力记录的 25 个年份，保持 50 个评价目标不变。分段趋势胜出 21 次，随机游走 3 次，仅略去 2008 年时选中近十年趋势。'))
+    pages[19][7]=G(pages[19][7],'Figure 15. Historical fits use elapsed drift since the last observation (A) or the segmented trend (B). Shading marks nominal 95% bands. Diamonds mark partial 2026 data.',
+       '图 15. 历史拟合采用前次观测加间隔期漂移量（A）或分段趋势（B）。阴影为名义 95% 预测区间，菱形表示 2026 年部分观测。',286)
     q=pages[20]
-    q[3]=P('At each origin in 2015–24 we reselect with the preceding ten target years and calibrate on twelve. Through 2025, 33/40 P bands and 40/40 C bands cover realized medians. Just one P forecast uses drift and five C forecasts use the 2012 trend. This tests the selection procedure. Forecasts overlap, and each final horizon has only 12 calibration errors.',
-      '在 2015–2024 年各起点用过去十个目标年重选模型，取十二年校准。到 2025 年，P、C 的区间分别覆盖 33/40、40/40。仅一个 P 预测使用漂移模型，五个 C 预测使用 2012 年分段模型。这检验的是重选流程。预测相互重叠，最终每个步长只有 12 项校准误差。')
-    q[4]=P('From 2025 to partial 2026 the median P rises 4.77-fold to 600 billion. Of 60 and 45 reported totals, 35 and 39 show partial activation. Among 57 and 43 releases reporting both counts, active medians rise from 23 to 32 billion. Both 2026 medians (P and 5.319e24 FLOP) fall inside the one-step bands. Updating through November raises the 2030 P forecast 3.18-fold. Calibration still ends in 2025.',
+    q[4]=P('At each origin in 2015–24 we reselect with the preceding ten target years and calibrate on twelve. Through 2025, 33/40 P bands (82.5%) and 40/40 C bands (100%) cover realized medians. Just one P forecast uses drift and five C forecasts use the 2012 trend. This tests the selection procedure. Forecasts overlap, and each final horizon has only 12 calibration errors.',
+      '在 2015–2024 年各起点用过去十个目标年重选模型，取十二年校准。到 2025 年，P、C 的区间分别覆盖 33/40（82.5%）、40/40（100%）。仅一个 P 预测使用漂移模型，五个 C 预测使用 2012 年分段模型。这检验的是重选流程。预测相互重叠，最终每个步长只有 12 项校准误差。')
+    q[5]=P('From 2025 to partial 2026 the median P rises 4.77-fold to 600 billion. Of 60 and 45 reported totals, 35 and 39 show partial activation. Among 57 and 43 releases reporting both counts, active medians rise from 23 to 32 billion. Both 2026 medians (P and 5.319e24 FLOP) fall inside the one-step bands. Updating through November raises the 2030 P forecast 3.18-fold. Calibration still ends in 2025.',
        '2025 年至 2026 年部分年度，P 中位数增至 6,000 亿，为原来的 4.77 倍。各有 60、45 条总量记录，其中 35、39 条明确只激活部分参数。在两项齐全的 57、43 条中，活跃参数中位数仅从 230 亿增至 320 亿。2026 年的 P 与算力中位数（5.319e24 FLOP）均在一步预测区间内。纳入当年记录后 2030 年 P 预测变为原来的 3.18 倍，区间仍只校准至 2025 年。')
-    t=q[5]
+    t=q[6]
     rows=[list(row) for row in t[2]]
     rows[0]=T(['2030 scenario','P estimate','C (FLOP)','C MAE'],['2030 年情景','P 预测值','C（FLOP）','C 的 MAE'])
     for i,r in enumerate(rows[1:],1):r.append({1:'1.059',5:'2.143',6:'1.186'}.get(i,'—'))
@@ -241,9 +231,9 @@ def page_text(zh):
       [T('Omit 2008, fixed knot','去掉 2008 年，固定折点'),'—','7.484e26','1.112'],
       [T('Omit 2008, refit 10-year trend','去掉 2008 年，重选十年趋势'),'—','2.320e28','1.039'],
       [T('C excluding speculative values','C 排除推测性估计'),'—','2.290e27','0.975']]
-    q[5]=('table',[.365,.257,.257,.121],rows,T('Table 13. Forecast sensitivity and rolling log errors. Dashes denote unreported quantities.',
+    q[6]=('table',[.365,.257,.257,.121],rows,T('Table 13. Forecast sensitivity and rolling log errors. Dashes denote unreported quantities.',
      '表 13. 预测敏感性与滚动对数误差。横线表示该项未列出。'))
-    q[6:]=[P('Only GNN reports compute in 2008 (1/6). Its median has the same weight as the 41 observations summarized in 2025. Omitting 2008 cuts the segmented forecast by 70.5%, but reselecting reverses the direction. Excluding speculative estimates leaves 437/497 records and retains the knot. This changes the target medians, so the lower MAE cannot establish superior accuracy.',
+    q[7:]=[P('Only GNN reports compute in 2008 (1/6). Its median has the same weight as the 41 observations summarized in 2025. Omitting 2008 cuts the segmented forecast by 70.5%, but reselecting reverses the direction. Excluding speculative estimates leaves 437/497 records and retains the knot. This changes the target medians, so the lower MAE cannot establish superior accuracy.',
        '2008 年仅 GNN 有算力记录（1/6），该年的中位数与 2025 年 41 条观测形成的中位数等权。略去 2008 年，固定分段模型的预测下降 70.5%，重选模型却使预测上升。排除推测性估计后保留 437/497 条，仍选分段模型，但评价目标也改变，较低 MAE 不能证明精度提高。')]
     q=pages[21]
     q[4]=P('Of 481 models with positive P and C, 239 appeared in 2020–24. Restricting to language leaves 128, excluding fine-tunes leaves 107, and requiring equal or unreported active counts leaves 100. Of these, 70 lack active counts. We chose nine cases from six families with primary reports documenting dense text pretraining and identifiable training runs. They span different scales and include both within-family and similar-compute comparisons. This purposive sample does not classify the other 91 as sparse. OPT reports corpus size, which cannot establish cumulative tokens processed.',
@@ -254,19 +244,6 @@ def page_text(zh):
     q[3]=G(q[3],'Figure 16. Training compute (A) and estimated tokens (B) against total parameters. Model numbers follow Table 14.',
       '图 16. 训练计算量（A）与估计词元数（B）对总参数量的关系。编号遵循表 14 的行序。')
     q[4]=P('At similar compute, Chinchilla uses one quarter of Gopher’s parameters. Its token count is 3.65 times Gopher’s by the formula and 4.67 times by author disclosures. The annual C and P medians can refer to different models. Dividing them does not identify a dense model’s token needs.',
-     '相近算力下，Chinchilla 的参数量为 Gopher 的四分之一。两者词元数之比按公式估算是 3.65，按作者披露值则为 4.67。年度 C 和 P 中位数可能来自不同模型，用两者相除无法确定某个稠密模型的词元需求。')
-    q[8]=P('Compute and year rank frontier labels well across validation designs. Open weights correlate with higher citations, but the magnitude varies with selection. At 100 billion parameters the compute comparison changes direction when known partial activation is excluded. These limits favor independent capability tests, measured training records and flexible budgets.',
-     '计算量与年份在不同验证中均能较好地对前沿标签排序。权重开放与较高引用相关，幅度取决于入选条件。排除已知部分激活记录会使千亿参数处算力比较反向。因此应采用独立能力评测、实测训练记录和弹性预算。')
-    q=pages[23]
-    q[4]=P('<b>Evidence.</b> Only 41 of 111 releases in 2025 and 26 of 103 in partial 2026 report compute. The segmented trend projects a 2030 median of 2.54 × 10<super>27</super> FLOP [1.77 × 10<super>24</super>, 3.64 × 10<super>30</super>]. The near-tied random walk projects 3.75 × 10<super>26</super>. Historical 95% bands covered 40/40 compute and 33/40 parameter medians under rolling model selection. Only five compute forecasts used the final segmented specification.',
-       '<b>证据。</b>2025 年 111 个模型有 41 个报告算力，2026 年部分年度 103 个中有 26 个。分段趋势预测 2030 年算力中位数为 2.54 × 10<super>27</super> FLOP，区间为 [1.77 × 10<super>24</super>, 3.64 × 10<super>30</super>]，误差接近的随机游走预测为 3.75 × 10<super>26</super>。滚动重选流程的名义 95% 区间在历史回测中覆盖算力 40/40、参数量 33/40，仅五个算力预测用了最终的分段设定。')
-    q[5]=P('<b>Action.</b> Use global trends for stress tests. For each GPU type, multiply expected projects by GPU-hours per project and the local hourly rate. Sum across hardware and add storage and operations. The campus computing office should compare quarterly usage with this budget. Report annual medians, maxima, coverage and uncertainty by metric. Revisit forecasts if observations exceed the bands or coverage declines in successive periods.',
-      '<b>行动。</b>全球趋势用于压力测试。针对每种 GPU，以预计项目数乘每项目所需同型号 GPU 卡时，再乘本校每卡时成本，汇总后另计存储和运维。校内计算服务部门每季度核对实际用量与预算。各指标逐年公布中位数、最大值、覆盖率及区间。观测超出区间或覆盖率连续下降时重新评估。')
-    q=pages[24]
-    q[2]=P('<b>Evidence.</b> At 0.50 in fivefold testing, compute and year found 44/44 frontier releases with 30 false alarms. The eight-variable model found 41/44 with 32. On 154 later cases the two models found 10/10 and 8/10, with 10 and 5 false alarms. At 100 billion parameters the adjusted open/non-open compute ratio is 0.69 [0.37, 1.28]. The open/non-open geometric mean ratio for citations plus one falls from 3.11 to 1.91 when we exclude all releases tagged as highly cited.',
-       '<b>证据。</b>五折检验在 0.50 阈值下，算力与年份模型命中前沿模型 44/44，误报 30 个；八变量模型命中 41/44，误报 32 个。在随后 154 条记录中，两者分别命中 10/10 和 8/10，误报 10 和 5 个。千亿参数处开放相对未开放的调整算力比为 0.69 [0.37, 1.28]。剔除全部高引标签后，引用次数加一的几何均值比从 3.11 降至 1.91。')
-    q[3]=P('<b>Action.</b> Rank reviews by compute and year, choose the threshold on historical workloads and use the eight variables for interpretation. Assess capability independently. Track licenses, code, data access, reproducibility, downstream use and citations normalized by age and field. Avoid awarding an efficiency premium solely for open weights.',
-      '<b>行动。</b>用算力与年份安排复核顺序，按历史复核负荷选择阈值，八变量模型用于解释。能力另行评测。跟踪许可证、代码、数据获取、复现、下游使用及按时间和领域调整的引用。不能仅凭权重开放认定算力效率更高。')
-    q[5]=P('<b>Evidence.</b> Among known affiliations, academic participation fell from 121/237 (51.1%) in 2015–19 to 70/328 (21.3%) in 2023–25. Only 17 of those 70 report constant-dollar cost. Of 1,082 releases with known countries, 168 are multinational. Fractional shares are 59.1% for the United States and 15.6% for China. Together they account for 84.7% of 329 releases with known countries in 2023–25.',
-     '<b>证据。</b>在机构已知记录中，学术参与率从 2015–2019 年的 121/237（51.1%）降到 2023–2025 年的 70/328（21.3%），其中仅 17 个报告不变价成本。全期国家已知的 1,082 个模型中有 168 个跨国。按国家等分，美国占 59.1%，中国占 15.6%。2023–2025 年的 329 个国家已知模型中两国合占 84.7%。')
+     '相近算力下，Chinchilla 的参数量为 Gopher 的四分之一。两者词元数之比按公式估算是 3.65，按作者披露值则为 4.67。C 和 P 的年度中位数可能来自不同模型，用两者相除无法确定某个稠密模型的词元需求。')
+    q3_revision.revise(pages, zh)
     return pages

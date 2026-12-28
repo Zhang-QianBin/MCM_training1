@@ -65,31 +65,54 @@ def draw(sample, curves, ratios, folder):
     right.legend(loc="upper right", frameon=False, fontsize=8.5)
     export(fig, folder, "q3c_compute_gap")
 
-    labels = ["Main model", "Year × domain strata", "Language only", "Exclude fine-tunes",
-              "Exclude speculative", "Exclude active < total", "Quadratic year",
-              "Weights + code", "No trimming"]
-    keys = list(ratios.scenario.unique())
-    fig, axes = plt.subplots(1, 3, sharey=True, figsize=(11, 5.0), layout="constrained")
-    for j, (ax, p) in enumerate(zip(axes, sorted(ratios.parameters.unique()))):
-        logarithmic(ax, "x", [.25, .5, 1, 2, 4, 8, 16])
-        ax.set_xlim(.17, 19)
-        ax.set_title(f"{p/1e9:g} billion parameters", fontsize=11, weight="bold", pad=12)
-        ax.set_ylim(len(keys)-.45, -.55)
-        ax.axvline(1, color=ORANGE, ls="--", lw=1.3)
-        ax.set_yticks(range(len(keys)), labels)
-        ax.spines["left"].set_visible(False)
-        ax.tick_params(axis="y", length=0)
-        for i, name in enumerate(keys):
-            df = ratios[(ratios.scenario == name) & (ratios.parameters == p)]
+    draw_robustness(ratios, folder)
+
+
+def draw_robustness(ratios, folder):
+    """Show the same log scale in all panels so interval lengths are comparable."""
+    labels = {
+        "primary": "Main model",
+        "same_cell": "Year × domain strata",
+        "language": "Language only",
+        "no_finetune": "Exclude fine-tunes",
+        "no_speculative": "Exclude speculative",
+        "no_known_sparse": "Exclude active < total",
+        "quadratic_year": "Quadratic year",
+        "strict": "Weights + code",
+        "untrimmed": "No trimming",
+    }
+    columns = sorted(ratios.parameters.unique())
+    fig, axes = plt.subplots(1, len(columns), sharey=True, figsize=(7.65, 3.33))
+    fig.subplots_adjust(left=.295, right=.99, bottom=.177, top=.888, wspace=.09)
+    for ax, scale in zip(axes, columns):
+        logarithmic(ax, "x", [.25, 1, 4, 16])
+        ax.xaxis.set_minor_locator(FixedLocator([.5, 2, 8]))
+        ax.tick_params(axis="x", which="minor", color="black")
+        ax.set_xlim(.175, 20.5)
+        ax.set_title(f"{scale/1e9:g}B parameters", fontsize=11.7, weight="bold", pad=8, color=NAVY)
+        ax.set_ylim(len(labels) - .50, -.50)
+        ax.axvline(1, color=ORANGE, ls="--", lw=1.4, zorder=1)
+        ax.set_yticks(range(len(labels)), labels.values())
+        ax.spines[["left", "right", "top"]].set_visible(False)
+        ax.spines["bottom"].set_color("#9aadb5")
+        ax.tick_params(axis="y", length=0, labelsize=11.4, pad=8, colors=NAVY)
+        ax.tick_params(axis="x", labelsize=10.7, pad=3, colors=NAVY)
+        subset = ratios.loc[ratios.parameters.eq(scale)].set_index("scenario")
+        for i, name in enumerate(labels):
             if i % 2 == 0:
-                ax.axhspan(i-.47, i+.47, color="#edf3f5", zorder=-2)
-            if df.empty:
-                ax.text(1.2, i, "Outside overlap", va="center", fontsize=8.4)
+                ax.axhspan(i-.48, i+.48, color="#edf3f5", lw=0, zorder=0)
+            if name not in subset.index:
+                ax.text(.53, i, "Outside overlap", transform=ax.get_yaxis_transform(),
+                        ha="center", va="center", fontsize=10.2, color=NAVY,
+                        bbox={"facecolor": "white", "edgecolor": "none", "pad": .6})
                 continue
-            row = df.iloc[0]
-            col = NAVY if i == 0 else TEAL
-            ax.plot([row.low, row.high], [i, i], color=col, lw=1.8)
-            ax.scatter(row.ratio, i, marker="D" if i == 0 else "o", color=col, s=38, zorder=3)
-    fig.supxlabel("Open / non-open training compute at fixed scale (log axis, pointwise 95% intervals)",
-                  fontsize=10)
+            row = subset.loc[name]
+            color = NAVY if name == "primary" else TEAL
+            ax.plot([row.low, row.high], [i, i], color=color, lw=2.1, solid_capstyle="round")
+            ax.scatter(row.ratio, i, marker="D" if name == "primary" else "o", color=color,
+                       s=39, zorder=3)
+    axes[0].text(-.068, 1.034, "Model variant", transform=axes[0].transAxes, ha="right",
+                 va="bottom", fontsize=12, weight="bold", color=NAVY)
+    fig.supxlabel("Open / non-open training compute (log scale, pointwise 95% intervals)",
+                  y=.016, fontsize=11, color=NAVY)
     export(fig, folder, "q3c_robustness")
