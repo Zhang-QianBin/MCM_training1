@@ -56,14 +56,12 @@ def page_text(zh):
         return '<b>'+H(i)[1]+T('. ','。')+'</b>'+T(en,cn)
     pages[3]=[
      ('section',overview[1+zh]),
-     ('p',T(' ','　').join([
-        intro(0,'How should universities allocate compute?','高校如何分配算力？'),
-        intro(1,'The 1,102 Epoch AI models [R1] were selected for performance, use, citations, cost, historical value or editorial interest.',
-          'Epoch AI [R1] 按性能、使用、引用、成本、历史价值或编辑判断收录 1,102 个模型。'),
-        T('<br/>','')+intro(2,'P is parameter count, C training compute in FLOP and t release year. We keep estimates, flag unknown access and assume comparable future cohorts.',
-          'P 为参数量，C 为训练计算量（FLOP），t 为发布年份。保留估计值，开放状态未知单列，假设未来样本可比。')])),
+     ('p',intro(0,'How should universities allocate research compute and funding?','高校应如何规划科研资助与算力分配？')),
+     ('p',intro(1,'Epoch AI [R1] lists 1,102 models selected for performance, citations, cost or impact.','Epoch AI [R1] 按性能、引用、成本或历史价值收录 1,102 个模型。')),
+     ('p',intro(2,'P is parameter count, C training compute in FLOP and t release year. We keep estimates, flag unknown access and assume comparable future cohorts.','P 为参数量，C 为训练计算量（FLOP），t 为发布年份。保留估计值，单列开放状态未知组，并假设未来样本可比。')),
      ('roadmap',),
-     ('paired_head',H(3)[1],H(4)[1]),
+     H(3),
+     H(4),
      ('atlas',),
      P('Figure 1. Missing counts and percentages, 1950–2026. Darker cells indicate higher rates. Paired fields share gaps. The last columns give Cramér’s V = √(χ²/n) by era, institution and weight access for known groups. A dash denotes no variation.',
        '图 1. 缺失数及总体、分期缺失率（1950–2026 年）。颜色越深缺失率越高，同一行字段缺失位置相同。末三列为年代、机构和权重状态已知样本的 Cramér’s V = √(χ²/n)，横线表示无变异。'),

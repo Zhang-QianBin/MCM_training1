@@ -84,7 +84,7 @@ def cn_lines(s,f,size,width):
     for v in stream:
         if v=='<br/>':
             runs.append([v,-1])
-        elif v.startswith('</'):
+        elif v.startswith('</') or v=='<onDraw name="rad_end"/>':
             if v=='</b>':bold=False
             if v=='</sub>' or v=='</super>':scale=1
             if runs:runs[-1][0]+=v
@@ -121,6 +121,55 @@ def cn_lines(s,f,size,width):
         x+=adv
     return ''.join(result)+prefix
 
+_rad_state=[None]
+def _rad_x(info):
+    tx,cur_x=info['tx'],info['cur_x']
+    ws=getattr(tx,'_wordSpace',0) or 0
+    if not ws:return cur_x
+    spaces=0
+    for op in reversed(tx._code):
+        if op.endswith((' Td',' Tm',' T*')):break
+        for m in re.finditer(r'\((.*?)\)\s*Tj',op):spaces+=m.group(1).count(' ')
+    return cur_x+spaces*ws
+def _rad_start(canv,kind,label):
+    info=canv._curr_tx_info
+    sz,tall=label.split('|')
+    _rad_state[0]=(_rad_x(info),info['cur_y'],float(sz),int(tall))
+def _rad_end(canv,kind,label):
+    if not _rad_state[0]:return
+    x0,y0,sz,tall=_rad_state[0]
+    _rad_state[0]=None
+    x1=_rad_x(canv._curr_tx_info)
+    if x1<=x0:return
+    w_rad=fm.stringWidth('√','Body',sz)
+    left=x0-w_rad
+    top=y0+sz*(0.93 if tall else 0.87)
+    bot=y0-sz*0.14
+    mid_y=y0+sz*0.34
+    t_thin,t_thick=sz*0.044,sz*0.092
+    xa,ya=left+w_rad*0.05,mid_y-sz*0.04
+    xb,yb=left+w_rad*0.25,mid_y+sz*0.04
+    xc,yc=left+w_rad*0.48,bot
+    xd,yd=x0-w_rad*0.01,top
+    canv.saveState()
+    canv.setStrokeColorRGB(0,0,0)
+    canv.setFillColorRGB(0,0,0)
+    canv.setLineCap(1)
+    canv.setLineJoin(0)
+    canv.setLineWidth(t_thin)
+    pm=canv.beginPath()
+    pm.moveTo(xa,ya);pm.lineTo(xb,yb);pm.lineTo(xc,yc);pm.lineTo(xd,yd);pm.lineTo(x1+sz*0.06,yd)
+    canv.drawPath(pm,stroke=1,fill=0)
+    pt=canv.beginPath()
+    pt.moveTo(xb-t_thin*0.3,yb-t_thin*0.2);pt.lineTo(xb+t_thick*0.65,yb-t_thin*0.4)
+    pt.lineTo(xc+t_thin*0.35,yc+t_thin*0.8);pt.lineTo(xc-t_thin*0.15,yc+t_thin*0.2)
+    pt.close()
+    canv.drawPath(pt,stroke=0,fill=1)
+    canv.restoreState()
+def _wrap_rad(expr,size):
+    tall=1 if ('<super' in expr or '²' in expr) else 0
+    return f'<font color="#FFFFFF">√</font><onDraw name="rad_start" label="{size}|{tall}"/>{expr}<onDraw name="rad_end"/>'
+
 def para(s,f,size,lead,fill,w,align=0):
     zh=bool(CJK.search(s))
     if zh:lead=max(lead,size*(1.34 if f=='Body' else 1.20))
@@ -130,6 +179,8 @@ def para(s,f,size,lead,fill,w,align=0):
         if ord(x)>126 and ord(x) not in fm.getFont('CN' if CJK.search(x) else f).face.charWidths:warn.add((f,x))
     txt=norm(s).replace('<sub>', f'<sub size="{size*.74:.3f}" rise="{size*.23:.3f}">')
     txt=txt.replace('<super>', f'<super size="{size*.74:.3f}" rise="{size*.39:.3f}">')
+    txt=re.sub(r'√\(([^)]+)\)',lambda m:_wrap_rad(m[1],size),txt)
+    txt=re.sub(r'√([0-9A-Za-z])',lambda m:_wrap_rad(m[1],size),txt)
     if zh:txt=cn_lines(txt,f,size,w)
     p=Paragraph(chinese(txt,f) if zh else txt,style)
     return p,p.wrap(w,1000)[1]
@@ -174,7 +225,7 @@ def display(v):
 def txt(s):return s[1] if ZH else s[0]
 def research_map(y, paint):
     """Clickable overview. Fan out from the shared data and rejoin at the memo."""
-    height, arrow, gutter = 19, 10, 5
+    height, arrow, gutter = 17, 8, 5
     bottom = y - 3 * height - 2 * arrow
     if not paint:
         return bottom
@@ -253,7 +304,7 @@ def missingness_matrix(y,k,paint):
         ('Countries / primary','countries','primary_country'),
         ('Institution / primary','organization','primary_organization'),
         ('Tasks','tasks'),('Link','link'),('Domains / primary','domains','primary_domain')]
-    dy=12.30+1.1*(k-1)
+    dy=11.50+1.1*(k-1)
     bottom=y-32-dy*len(fields)
     if not paint:return bottom
     with (ROOT/'data'/'table1a_missingness_atlas.csv').open(encoding='utf-8-sig') as f:
@@ -468,6 +519,8 @@ def make(folder,lang,id_number):
     dest=folder/filename
     os.environ['SOURCE_DATE_EPOCH']='1797846776'
     c=canvas.Canvas(str(dest),pagesize=(PW,PH),pageCompression=1,invariant=1)
+    c._namedCB['rad_start']=_rad_start
+    c._namedCB['rad_end']=_rad_end
     c.setAuthor('')
     c.setCreator('2026 MCM training')
     c.setTitle(txt(('AI Scale, Access and Influence','AI 模型规模、开放性与影响力')))
