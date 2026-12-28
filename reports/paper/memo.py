@@ -3,6 +3,7 @@ pages = [
     [
         ("note", "<b>To</b>&nbsp;&nbsp;University Research Policy Office and Research Funding Committee<br/>"
                  "<b>From</b>&nbsp;&nbsp;{team}<br/>"
+                 "<b>Date</b>&nbsp;&nbsp;December 28, 2026<br/>"
                  "<b>Subject</b>&nbsp;&nbsp;A one-year pilot for funding AI research and shared computing"),
         ("note", "Dear Sir/Madam,"),
         ("p", "We ask you to approve a 12-month pilot that gives researchers access to shared computing "
@@ -65,6 +66,6 @@ pages = [
               "cross-border collaboration and actual GPU use with the pre-pilot baseline. Use the findings "
               "to decide on renewal."),
         ("p", "Thank you for your time and consideration."),
-        ("signature", "Yours sincerely,<br/><b>{team}</b>")
+        ("signature", "Yours sincerely,<br/>{team}")
     ]
 ]

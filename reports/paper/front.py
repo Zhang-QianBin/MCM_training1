@@ -26,8 +26,9 @@ titles=[
  'References',
  'Report on use of AI']
 summary = [
-    ('lead', '<b>Universities should base computing purchases on local GPU-hour demand and use global forecasts to stress-test their budgets.</b>'
-             ' We analyzed 1,102 notable AI models released between July 1950 and November 2026 to determine what model scale and weight access can tell a funding committee about research impact and computing needs.'),
+    ('lead', 'Rapid AI scaling and incomplete reporting complicate university funding and compute planning.'
+             ' Analyzing 1,102 notable AI models (1950–2026), we examine how scale and weight access shape impact and compute needs.'
+             ' <b>Universities should base purchases on local GPU-hour demand and use global forecasts to stress-test budgets.</b>'),
     ('p', '<b>Reporting gaps affect estimates of growth.</b>'
           ' Fewer than half the models had records for both parameter count and training compute. '
           'Each measure was more often available for models with open weights. '
@@ -62,7 +63,7 @@ summary = [
           'We recommend shared computing vouchers for teams with limited access, quarterly reviews of GPU-hours by hardware type and standard training records for new grants. '
           'Reviewers should weigh benchmarks and replication alongside citations. '
           'At year-end, compare GPU use and institutional participation with baseline levels before renewing funding.'),
-    ('note', '<b>Keywords</b>   Missing data  ·  Citation impact  ·  Open weights  ·  Frontier models  ·  Forecasting')
+    ('note', '<b>Keywords:</b>   Missing data; Citation impact; Open weights; Frontier models; Forecasting')
 ]
 overview=[
  ('p','The supplied Epoch AI snapshot [R1] includes releases selected for performance gains, adoption, citations, historical significance, cost or editorial judgment. Each row is a model. A single publication or model family may generate several rows. We describe this selected population and use related-release groups when testing frontier classification.'),

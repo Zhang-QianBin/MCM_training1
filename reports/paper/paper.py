@@ -174,7 +174,7 @@ def display(v):
 def txt(s):return s[1] if ZH else s[0]
 def research_map(y, paint):
     """Clickable overview. Fan out from the shared data and rejoin at the memo."""
-    height, arrow, gutter = 19, 10, 5
+    height, arrow, gutter = 17, 8, 5
     bottom = y - 3 * height - 2 * arrow
     if not paint:
         return bottom
@@ -253,7 +253,7 @@ def missingness_matrix(y,k,paint):
         ('Countries / primary','countries','primary_country'),
         ('Institution / primary','organization','primary_organization'),
         ('Tasks','tasks'),('Link','link'),('Domains / primary','domains','primary_domain')]
-    dy=12.30+1.1*(k-1)
+    dy=11.50+1.1*(k-1)
     bottom=y-32-dy*len(fields)
     if not paint:return bottom
     with (ROOT/'data'/'table1a_missingness_atlas.csv').open(encoding='utf-8-sig') as f:
