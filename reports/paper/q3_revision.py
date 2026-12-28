@@ -84,7 +84,7 @@ def revise(pages, zh):
         tab(a[3],[.22,.18,.18,.19,.23],estimates,
             'Table 8a. (B) Logistic coefficients from separate fits to all 401 records. A dash means the predictor was excluded. The last two checks in A keep all eight predictors.',
             '表 8a. （B）各模型在 401 条记录上分别拟合的系数。短横线表示未纳入该变量。A 部分末两行仍用八个变量。'),
-        fig(a[5],151,'Figure 10. Each dot is the exponential of a full weighted slope in panel B. Bars span the middle 95% of 1,000 family bootstrap fits. The vertical line marks unchanged odds.',
+        fig(a[5],200,'Figure 10. Each dot is the exponential of a full weighted slope in panel B. Bars span the middle 95% of 1,000 family bootstrap fits. The vertical line marks unchanged odds.',
             '图 10. 圆点是表中完整加权模型的斜率取自然指数得到的胜算比。按家族重抽样 1,000 次，横线给出第 2.5 至 97.5 百分位，竖线 1 表示胜算不变。'),
         p('Doubling compute raises c by one. At fixed values of the other predictors, the fitted odds therefore multiply by e<super>0.559899</super> ≈ 1.75 (1.60–1.87). Moving the release one year later gives 0.22 (0.19–0.27). The intervals for doubling P and for open weights include 1. Since x and c correlate at 0.892, their separate effects are hard to isolate.',
           '计算量翻倍，c 增加 1。固定其他变量，前沿胜算变为原来的 e<super>0.559899</super> ≈ 1.75 倍（1.60–1.87）。晚一年发布则变为 0.22 倍（0.19–0.27）。参数量翻倍与权重开放的区间都包含 1。x 和 c 的相关系数为 0.892，难以单独辨别两者各自的作用。')
@@ -191,7 +191,7 @@ def revise(pages, zh):
           '令 d = (1, x)<super>T</super>，S 为 δ 和 θ 估计量的 HC3 协方差矩阵。对数比的标准误为 √(d<super>T</super>Sd)。单点区间和近似同时置信带分别取 1.96 和 2.448 倍标准误，再以 2 为底还原。'),
         tab(a[2],None,a[2][2],'Table 10. (B) All three ratios use the same 335 releases and nine coefficients. Nearby counts cover half to twice the listed size and indicate local support only.',
             '表 10. （B）三个比值均来自同一批 335 个模型和同一组九个系数。附近样本数只说明局部数据覆盖，统计范围为所列参数量的一半至两倍。'),
-        fig(a[3],193,'Figure 14. Diamonds mark the main fit and circles the alternatives. Horizontal lines show pointwise 95% intervals. The dashed line at 1 marks equal compute. “Outside overlap” means the scale lies beyond the range shared by both groups.',
+        fig(a[3],245,'Figure 14. Diamonds mark the main fit and circles the alternatives. Horizontal lines show pointwise 95% intervals. The dashed line at 1 marks equal compute. “Outside overlap” means the scale lies beyond the range shared by both groups.',
             '图 14. 菱形为主估计，圆点为替代设定，横线为单点 95% 置信区间。竖虚线 1 表示计算量相同。超出共同范围的规模不作估计。'),
         p('At 100 billion the interval allows anything from 63% less to 28% more compute. All seven estimable alternatives also include 1. Dropping one release at a time gives 0.641–0.729. Clustering errors by 281 families gives 0.37–1.30. Allowing a quadratic year trend moves the ratio to 1.14. Requiring open code as well as weights ends the comparison at 32 billion.',
           '在 1,000 亿参数处，区间允许少用 63% 至多用 28% 的计算量。其余七种可估计的设定也都包含 1。逐条删除得到的比值为 0.641–0.729，按 281 个家族计算聚类标准误得到的区间为 0.37–1.30。加入年份二次项后比值升至 1.14。若同时要求开放代码和权重，共同范围只到 320 亿。'),

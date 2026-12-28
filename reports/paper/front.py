@@ -26,40 +26,42 @@ titles=[
  'References',
  'Report on use of AI']
 summary = [
-    ('lead', 'How much computing capacity should a university buy, and which AI projects should it fund? We analyzed 1,102 notable models released between July 1950 and November 2026. '
-             'We examined how the catalog’s selection criteria and gaps in reporting affect estimates of scale growth, research impact and training efficiency.'),
-    ('p', '<b>Reporting gaps change the estimated growth rate.</b> Of 62 fields, 42 had missing values. '
-          'Only 481 models had records for both parameter count and training compute. '
-          'The adjusted odds of missing compute data were 70% lower for open than for non-open weights. '
-          'From 2010 onward, reported compute rose by an estimated 0.626 orders of magnitude per year. '
-          'Chained-equation imputation reduced this slope to 0.535 without weight access as a predictor and 0.548 with it.'),
-    ('p', '<b>Selection affects citation comparisons.</b> All 103 releases in 2026 lacked citation counts. '
-          'For 316 releases with the required data, we compared a 17-predictor regression with smaller models selected by stepwise regression and Lasso. '
-          'In the full model, the adjusted geometric mean of citations plus one was 3.11 times as high for open as for non-open weights. '
-          'Excluding the 114 models selected partly or solely for high citations reduced this ratio to 1.91. '
-          'The corresponding ratio for frontier versus other models fell from 3.09 to 0.90. These associations do not establish causality.'),
+    ('lead', '<b>Universities should base computing purchases on local GPU-hour demand and use global forecasts to stress-test their budgets.</b>'
+             ' We analyzed 1,102 notable AI models released between July 1950 and November 2026 to determine what model scale and weight access can tell a funding committee about research impact and computing needs.'),
+    ('p', '<b>Reporting gaps affect estimates of growth.</b>'
+          ' Fewer than half the models had records for both parameter count and training compute. '
+          'Each measure was more often available for models with open weights. '
+          'We audited missing values across the catalog and compared four ways of handling gaps. '
+          'Since 2010, training compute rose by an estimated 0.626 orders of magnitude per year in the observed data. '
+          'The estimate fell to 0.548 when we imputed missing values using weight access and other predictors. '
+          'We therefore report how many models inform each annual median.'),
+    ('p', '<b>Selection affects citation comparisons.</b> We modeled citations after adding one to each count and taking logarithms. '
+          'We kept releases from the same paper together during cross-validation to prevent identical citation counts from appearing in both training and test sets. '
+          'After adjusting for scale, year, domain, affiliation and other factors, the geometric mean of citations plus one was 3.11 times as high for open as for non-open weights. '
+          'Excluding models selected partly or solely for high citations reduced this ratio to 1.91. '
+          'The association does not establish that opening weights raises citations.'),
     ('p', '<b>Release year helps identify frontier models.</b>'
-          ' Frontier models had higher median compute in all 26 years with both groups present. '
+          ' Frontier models had higher median training compute in every year with observations in both groups. '
           'Pooling years reversed the comparison because frontier releases tended to be older. '
-          'In fivefold validation on 401 models, weighted logistic regression using only compute and year detected all 44 frontier cases with 30 false alarms at a 0.50 cutoff. '
-          'The eight-variable model detected 41 with 32 false alarms. '
-          'When tested on 154 releases from 2023–26, the simpler model found two more frontier cases but raised five more false alarms.'),
-    ('p', '<b>Open weights show no consistent compute saving.</b> K-means divided 481 models mainly by training scale. '
-          'At 100 billion parameters, the adjusted open/non-open compute ratio was 0.69 (95% CI 0.37–1.28). '
-          'Excluding models known to activate only some parameters raised it to 1.30. '
-          'For nine dense Transformers, we divided compute by six times the parameter count and obtained a median of 1.41 trillion training tokens. '
-          'The median absolute percentage deviation from eight disclosures was 0.48%, but some compute estimates may derive from those same token counts.'),
-    ('p', '<b>Long-term forecasts diverge despite similar errors.</b>'
-          ' In rolling tests of seven models, a random walk with drift best predicted parameter counts. '
+          'On releases from later years, weighted logistic regression using only compute and year found two more frontier models than the full model but produced five more false alarms. '
+          'Counting only those two errors, the simpler rule saves resources when one miss costs more than 2.5 false alarms.'),
+    ('p', '<b>Open weights show no consistent compute saving.</b>'
+          ' Clustering by parameter count and compute mainly separated models by scale. '
+          'At 100 billion parameters, the adjusted open/non-open compute ratio rose from 0.69 to 1.30 when we excluded models known to activate only some parameters. '
+          'Training budgets also depend on how many tokens a model processes. '
+          'For nine dense Transformers we estimated tokens by dividing compute by six times the parameter count. '
+          'Agreement with disclosures offers limited independent evidence because some compute estimates may derive from those same token counts.'),
+    ('p', '<b>Long-term forecasts depend on model choice.</b>'
+          ' In rolling tests of seven models, a random walk with drift best predicted annual median parameter counts. '
           'A continuous log-linear trend with a 2012 slope change best predicted training compute. '
-          'Using data through 2025, we projected 2030 medians of 1.685 trillion parameters and 2.54 × 10<super>27</super> FLOP. '
-          'The 95% prediction interval for training compute spans 1.77 × 10<super>24</super> to 3.64 × 10<super>30</super> FLOP. '
-          'The segmented trend projected 6.77 times as much compute as the random walk, yet their mean absolute log errors were 1.059 and 1.086. '
-          'When we repeated model selection at each forecast origin, nominal 95% intervals covered the observed median in 33 of 40 parameter forecasts and all 40 compute forecasts.'),
-    ('p', '<b>Local demand should guide purchases.</b>'
-          ' Among models with known affiliations, academic participation fell from 51.1% in 2015–19 to 21.3% in 2023–25. '
-          'We propose a one-year pilot to review GPU-hours by hardware type each quarter, standardize training records, assess capability independently and offer compute vouchers to universities with limited resources. '
-          'Base purchases on local GPU-hours and use global forecasts to stress-test the budget.'),
+          'Using complete years through 2025, we projected 2030 medians of 1.685 trillion parameters and 2.54 × 10<super>27</super> FLOP. '
+          'The competing random walk had a similar historical error but projected much lower compute, so both scenarios matter for budgeting. '
+          'We reserved the partial 2026 data for a sensitivity check.'),
+    ('p', '<b>Fund a one-year pilot.</b>'
+          ' Academic participation fell from 51.1% in 2015–19 to 21.3% in 2023–25 among releases with known affiliations. '
+          'We recommend shared computing vouchers for teams with limited access, quarterly reviews of GPU-hours by hardware type and standard training records for new grants. '
+          'Reviewers should weigh benchmarks and replication alongside citations. '
+          'At year-end, compare GPU use and institutional participation with baseline levels before renewing funding.'),
     ('note', '<b>Keywords</b>   Missing data  ·  Citation impact  ·  Open weights  ·  Frontier models  ·  Forecasting')
 ]
 overview=[

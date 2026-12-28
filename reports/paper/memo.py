@@ -62,9 +62,9 @@ pages = [
         ("p", "Reserve part of the pilot fund for compute vouchers and cross-university replication "
               "projects. Invite applications from teams with limited access to hardware and use peer review "
               "to allocate time. At month 12, compare the participating institutions, regional distribution, "
-              "cross-border collaboration and actual GPU use with the pre-pilot baseline. Use those results "
-              "to decide whether to renew the fund."),
-        ("p", "We welcome the opportunity to help the committee review the first year’s results."),
-        ("note", "Yours sincerely,<br/><b>{team}</b>")
+              "cross-border collaboration and actual GPU use with the pre-pilot baseline. Use the findings "
+              "to decide on renewal."),
+        ("p", "Thank you for your time and consideration."),
+        ("signature", "Yours sincerely,<br/><b>{team}</b>")
     ]
 ]

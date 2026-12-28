@@ -172,6 +172,50 @@ def display(v):
     s=re.sub(r'; ([a-z])',lambda m:'. '+m[1].upper(),s)
     return s.replace('；','。')
 def txt(s):return s[1] if ZH else s[0]
+def research_map(y, paint):
+    """Clickable overview. Fan out from the shared data and rejoin at the memo."""
+    height, arrow, gutter = 19, 10, 5
+    bottom = y - 3 * height - 2 * arrow
+    if not paint:
+        return bottom
+    navy = color('#183A52')
+    green = color('#165E62')
+    edge = color('#557781')
+    pages = {q: entry[0] for entry, q in ed.questions.items()}
+    def node(q, caption, x, top, width, fill, text_color):
+        name = f'Q{q}   ' + txt(caption)
+        font = 'CNB' if ZH else 'BodyB'
+        assert fm.stringWidth(name, font, 12) < width - 6, name
+        rect(x, top-height, width, height, fill)
+        label(x+width/2, top-height/2-4, name, font, 12, text_color, 'c')
+        c.linkRect(name, 'pg'+str(pages[q]), (x,top-height,x+width,top), thickness=0)
+    def down(x, top):
+        c.setLineWidth(1)
+        c.setStrokeColor(edge)
+        c.line(x,top,x,top-arrow+3)
+        head = c.beginPath()
+        head.moveTo(x-3, top-arrow+4)
+        head.lineTo(x+3, top-arrow+4)
+        head.lineTo(x, top-arrow)
+        head.close()
+        c.setFillColor(edge)
+        c.drawPath(head, fill=1, stroke=0)
+    node(1, ('Data quality and coverage', '数据质量与覆盖情况'), X, y, W, navy, white)
+    middle = y-height-arrow
+    side = 122
+    parts = [(2, ('Citation impact','引用影响力'), side),
+             (3, ('Frontier models and weight access','前沿模型与权重开放'), W-2*(side+gutter)),
+             (4, ('Scale forecasts','规模预测'), side)]
+    x = X
+    for q, title, width in parts:
+        down(x+width/2, y-height)
+        node(q, title, x, middle, width, color('#E4EFF2'), navy)
+        down(x+width/2, middle-height)
+        x += width+gutter
+    node(5, ('University funding and shared computing', '高校科研资助与算力共享'),
+         X, bottom+height, W, green, white)
+    return bottom
+
 def missingness_matrix(y,k,paint):
     """Figure 1 is a vector heatmap. Paired fields have identical missing indicators."""
     eras=['1950-1999','2000-2011','2012-2017','2018-2021','2022-2026']
@@ -259,7 +303,20 @@ def flow(page,y,k=1,paint=False,*,spacing=None):
     for idx,a in enumerate(page):
         typ=a[0]
         if idx:y-=gap*(1.4 if typ in ('section','head','h') else 1)
-        if typ=='atlas':
+        if typ=='roadmap':
+            y=research_map(y,paint)
+        elif typ=='paired_head':
+            if paint:
+                label(X,y-15,a[1],'BodyB',16)
+                label(X+W,y-15,a[2],'BodyB',13,ink,'r')
+            y-=19
+        elif typ=='conclusion':
+            y-=12
+            if paint:rule(X,y,W,color('#265669'),1.05)
+            y=put(a[1],'BodyB',16,19.2,y-7)
+        elif typ=='signature':
+            y=put(a[1],'Body',12,lead,y,align=2)
+        elif typ=='atlas':
             y=missingness_matrix(y,k,paint)
         elif typ in ('section','head','h'):
             sz=16 if typ=='section' else 14 if typ=='head' else 12.5
@@ -359,6 +416,9 @@ def contents():
     for pg,en,cn in sections:
         sub=bool(re.match(r'\d+\.\d',en))
         s=cn if ZH else en
+        question=ed.questions.get((pg,en,cn))
+        if question:
+            s+=f'   (Q{question})'
         ft=('CN' if sub else 'CNB') if ZH else ('Body' if sub else 'BodyB')
         x=X+19*sub
         sz=12 if sub else 12.4
@@ -370,7 +430,7 @@ def contents():
         count=int((X+W-24-dots)/6.0)
         if count>0:label(dots,y,'. '*count,'Body',12,ink)
         c.linkRect(s,'pg'+str(pg),(x-2,y-4,X+W,y+13),thickness=0)
-        y-=19.25
+        y-=20.5
     print('TOC ends',int(y+20))
 def refs():
     from front import sources

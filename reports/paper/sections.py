@@ -5,8 +5,8 @@ import q3_revision
 import zh_front, zh_a1, zh_a2, zh_c, zh_memo
 import b_ac_zh, b_cluster_zh
 base_sections=[
- (3,'1. Introduction','1. 引言'),
- (3,'2. Problem Analysis','2. 问题分析'),
+ (3,'1. Question','1. 问题'),
+ (3,'2. Sample','2. 样本'),
  (3,'3. Notation and Assumptions','3. 符号与假设'),
  (3,'4. Data Preparation and Exploration','4. 数据预处理与探索分析'),
  (3,'4.1 Data Audit and Field Coverage','4.1 数据核查与字段覆盖'),
@@ -35,7 +35,9 @@ base_sections=[
  (23,'9. Memorandum','9. 备忘录'),
  (25,'References','参考文献'),
  (26,'Report on Use of AI','AI 使用报告')]
-sections=base_sections[:7]+[(6,'4.4 Scale and Weight Access','4.4 规模与权重开放状态')]+base_sections[7:11]+[(10,'5.4 Selection and Citation Bias','5.4 样本选择与引用偏差')]+base_sections[11:]
+questions = {base_sections[j]: q for q, j in enumerate((3, 7, 11, 20, 27), 1)}
+overview=(3,'1–3. Research Overview','1–3. 研究概览')
+sections=[overview]+base_sections[3:7]+[(6,'4.4 Scale and Weight Access','4.4 规模与权重开放状态')]+base_sections[7:11]+[(10,'5.4 Selection and Citation Bias','5.4 样本选择与引用偏差')]+base_sections[11:]
 def page_text(zh):
     A=zh_a1.pages if zh else part_a1.pages
     B=zh_a2.pages if zh else part_a2.pages
@@ -50,20 +52,23 @@ def page_text(zh):
     pages[1]=data.summary
     def T(en,cn):return cn if zh else en
     def G(fig,en,cn,cap=None):return ('fig',fig[1],cap or fig[2],T(en,cn))
-    def intro(i,e,z):return ('p','<b>'+H(i)[1]+T('.','。')+'</b> '+T(e,z))
+    def intro(i, en, cn):
+        return '<b>'+H(i)[1]+T('. ','。')+'</b>'+T(en,cn)
     pages[3]=[
-     intro(0,'Can model size and weight access guide university research budgets? We study 1,102 notable models in the Epoch AI catalog [R1].',
-     '高校应如何使用模型规模和权重开放信息分配科研预算？我们分析题给 Epoch AI 目录 [R1] 的 1,102 个知名模型。'),
-     intro(1,'Performance, use, citations, cost and historical or editorial interest influence selection. We check coverage before comparing models and forecasting annual medians.',
-     '模型按性能、使用、引用、成本、历史价值或编辑判断入选。先核查披露情况，再比较模型并预测年度中位数。'),
-     intro(2,'P is total parameters, C training FLOP and t release year. We retain source estimates, distinguish unknown access and assume future cohorts remain comparable.',
-     'P 为总参数量，C 为训练计算量（FLOP），t 为发布年份。保留原有估计，开放状态未知单列，预测假设未来样本与既往具有可比性。'),
-     H(3),H(4),
+     ('section',overview[1+zh]),
+     ('p',T(' ','　').join([
+        intro(0,'How should universities allocate compute?','高校如何分配算力？'),
+        intro(1,'The 1,102 Epoch AI models [R1] were selected for performance, use, citations, cost, historical value or editorial interest.',
+          'Epoch AI [R1] 按性能、使用、引用、成本、历史价值或编辑判断收录 1,102 个模型。'),
+        T('<br/>','')+intro(2,'P is parameter count, C training compute in FLOP and t release year. We keep estimates, flag unknown access and assume comparable future cohorts.',
+          'P 为参数量，C 为训练计算量（FLOP），t 为发布年份。保留估计值，开放状态未知单列，假设未来样本可比。')])),
+     ('roadmap',),
+     ('paired_head',H(3)[1],H(4)[1]),
      ('atlas',),
-     P('Figure 1. Missing counts and percentages by period (1950–99 to 2022–26). Darker cells indicate higher rates. Paired fields share a missingness pattern. The last three columns give Cramér’s V = √(χ²/n) by era, institution and weight access among known cases. A dash denotes no variation.',
-       '图 1. 缺失数、总体和各时期缺失率（1950–1999 至 2022–2026 年，颜色越深缺失率越高）。同一行的字段缺失位置相同。末三列为年代、机构和权重状态已知样本的 Cramér’s V = √(χ²/n)，横线表示缺失指示量无变异。'),
-     P('Of 62 fields, 42 have gaps. The other 20 are complete in every period. They cover model name, date, year, counts of institutions, domains and tasks, industry, academic and multinational flags, eight domain flags, selection criteria, frontier status and fine-tuning.',
-       '62 个字段中 42 个存在缺失，其余 20 个各期均完整，包括模型名、日期、年份、机构数、领域数、任务数、企业参与、学术参与、跨国标记、八个领域标记、入选依据、前沿与微调标记。')]
+     P('Figure 1. Missing counts and percentages, 1950–2026. Darker cells indicate higher rates. Paired fields share gaps. The last columns give Cramér’s V = √(χ²/n) by era, institution and weight access for known groups. A dash denotes no variation.',
+       '图 1. 缺失数及总体、分期缺失率（1950–2026 年）。颜色越深缺失率越高，同一行字段缺失位置相同。末三列为年代、机构和权重状态已知样本的 Cramér’s V = √(χ²/n)，横线表示无变异。'),
+     P('Of 62 fields, 42 have gaps. The 20 complete fields cover name, date, year, institution, domain and task counts, industry, academic and multinational flags, eight domain flags, selection criteria, frontier status and fine-tuning.',
+       '62 个字段中 42 个有缺失。完整的 20 个包括名称、日期、年份，机构、领域和任务数，产学参与及跨国标记、八个领域标记、入选依据、前沿及微调标记。')]
     a1=A[0][2]
     counts=[['0.122 [0.082, 0.183]','1.460 [1.073, 1.989]'],['0.300 [0.222, 0.405]','1.574 [1.176, 2.107]'],['0.618 [0.463, 0.825]','2.971 [2.250, 3.925]']]
     tbl1=[T(['Field','Year U p','Org. χ² p','Access χ² p','Open OR [95% CI]','Group I OR [95% CI]'],['字段','年份 U p','机构 χ² p','权重 χ² p','开放 OR [95% 区间]','I 组 OR [95% 区间]'])]
@@ -113,9 +118,13 @@ def page_text(zh):
     for j,g in enumerate(ac.a+cl.b+ac.c):pages[10+j]=([H(11)] if j==0 else [])+[H(12+j)]+g[1:]
     for j,g in enumerate(C):pages[18+j]=([H(20)] if j==0 else [])+[H(21+j)]+g[1:]
     pages[22].extend([
-        H(26),
-        P('Compute and year ranked frontier releases well in both grouped and time-based tests. By contrast, who enters the catalog changes citation comparisons, and excluding models with partial activation reverses the apparent saving at 100 billion parameters. Similar forecast errors can also mask a 6.77-fold difference in projected compute. Use scale to prioritize reviews, measure capability independently and base equipment purchases on local demand.',
-          '按模型系列分组和按年份留出检验都表明，训练计算量与发布年份能较好地识别前沿模型。引用量比较受入选条件影响，剔除部分激活模型还会使千亿参数处的计算量比较反向。预测误差相近的模型对未来计算量的估计也可相差 6.77 倍。建议按规模安排复核，独立评估能力，按本地需求采购设备。')
+        ('conclusion', H(26)[1]),
+        P('Compute and release year helped identify frontier models, while the apparent saving from open weights at 100 billion parameters reversed when we excluded models with partial activation.',
+          '训练计算量和发布年份有助于识别前沿模型，而千亿参数处开放组的计算量优势在剔除仅激活部分参数的模型后发生反转。'),
+        P('Citation comparisons depend on which models enter the catalog, and two models with similar historical errors gave forecasts of 2030 training compute that differed by a factor of 6.77.',
+          '引用量比较受样本入选条件影响，历史误差相近的两种预测模型对 2030 年训练计算量的预测值之比达 6.77。'),
+        P('<b>Universities should assess capability independently, base purchases on campus GPU-hour demand and test the budget against both forecasts.</b>',
+          '<b>高校应独立评估模型能力，按校内 GPU 卡时需求安排采购，并用两种预测情景检验预算能否满足需求。</b>')
     ])
     pages[23]=[H(27)]+M[0]
     pages[24]=[('head','备忘录（续）' if zh else 'Memorandum (Continued)')]+M[1]
